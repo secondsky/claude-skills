@@ -1,8 +1,35 @@
-# .github/dependabot.yml — Automated Updates with Cooldown
+# .github/dependabot.yml — Security-Hardened Automated Updates
 # Copy to .github/dependabot.yml
 # Customize values marked with [CONFIGURE]
+#
+# Note: Dependabot removed the `reviewers:` field. Use `.github/CODEOWNERS`
+# to automatically assign reviewers to Dependabot pull requests.
+#
+# Secrets note: Private registry credentials for Dependabot must be stored in
+# Repository/Organization Settings -> Security -> Secrets and variables -> Dependabot
+# (Actions secrets are NOT accessible to Dependabot).
 
 version: 2
+
+# [CONFIGURE] OIDC Private Registry examples (recommended over static tokens):
+# registries:
+#   # Azure DevOps Artifacts (OIDC)
+#   azure-npm:
+#     type: npm-registry
+#     url: https://pkgs.dev.azure.com/<org>/<project>/_packaging/<feed>/npm/registry/
+#     tenant-id: "${{ secrets.AZURE_TENANT_ID }}"
+#     client-id: "${{ secrets.AZURE_CLIENT_ID }}"
+#
+#   # AWS CodeArtifact (OIDC)
+#   aws-codeartifact:
+#     type: npm-registry
+#     url: https://<domain>-<account-id>.d.codeartifact.<aws-region>.amazonaws.com/npm/<repo>/
+#     aws-region: "us-east-1"
+#     account-id: "123456789012"
+#     role-name: "dependabot-codeartifact-role"
+#     domain: "my-domain"
+#     domain-owner: "123456789012"
+
 updates:
   - package-ecosystem: "npm"
     directory: "/"
@@ -10,27 +37,46 @@ updates:
       # [CONFIGURE] How often to check for updates: daily, weekly, biweekly, monthly
       interval: "weekly"
       day: "monday"
-    # Wait 7 days after a new version is published before creating a PR
+    # SemVer-tiered cooldowns: wait after a release is published before opening a PR
     cooldown:
       default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 7
     open-pull-requests-limit: 5
-    # [CONFIGURE] Add reviewers
-    # reviewers:
-    #   - "team-leads"
+    rebase-strategy: "auto"
+    # First-match-wins grouping: bundle minor/patch updates together, keep major separate
+    groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
       prefix: "chore"
       include: "scope"
     labels:
       - "dependencies"
-    # [CONFIGURE] Uncomment to automerge minor/patch updates
+    # [CONFIGURE] Uncomment to ignore major updates (handle them manually)
     # ignore:
     #   - dependency-name: "*"
     #     update-types: ["version-update:semver-major"]
 
-  # [CONFIGURE] Uncomment for GitHub Actions updates
-  # - package-ecosystem: "github-actions"
-  #   directory: "/"
-  #   schedule:
-  #     interval: "weekly"
-  #   cooldown:
-  #     default-days: 7
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    # Note: github-actions uses SHA/tag pins that may not follow strict SemVer,
+    # so only `default-days` is used here (do not set semver-*-days for actions).
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    rebase-strategy: "auto"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "github-actions"

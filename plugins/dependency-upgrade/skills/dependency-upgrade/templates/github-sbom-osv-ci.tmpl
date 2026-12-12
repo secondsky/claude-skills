@@ -1,0 +1,62 @@
+# CycloneDX 1.6 SBOM + OSV-Scanner v2 SARIF Workflow
+# Copy to .github/workflows/sbom-osv-scan.yml
+# Generates a CycloneDX SBOM, scans it with OSV-Scanner v2, and uploads SARIF
+#
+# Refresh pinned action SHAs with: pinact run --update
+
+name: sbom-osv-scan
+on:
+  push:
+    branches: ['main']
+  pull_request:
+  schedule:
+    - cron: '0 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sbom-osv-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sbom-and-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
+        with:
+          egress-policy: audit
+          disable-sudo-and-containers: true
+
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
+        with:
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+
+      # Note: If disable-sudo-and-containers: true blocks Docker actions on your runner,
+      # use the osv-scanner CLI binary or google/osv-scanner-action reusable workflow instead.
+      - name: Scan SBOM with OSV-Scanner v2
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932  # v2.7.1
+        with:
+          scan-args: |-
+            --sbom=sbom.cdx.json
+            --format=sarif
+            --output=osv-results.sarif
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea  # v4.39.4
+        with:
+          sarif_file: osv-results.sarif
+          category: osv-scanner

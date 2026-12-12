@@ -1,0 +1,43 @@
+# pyproject.toml — Python / uv Supply-Chain Security Configuration
+# Merge these [tool.uv*] sections into your project's pyproject.toml.
+# Customize values marked with [CONFIGURE].
+
+[tool.uv]
+# Minimum release age (cooldown) before newly published packages are resolved
+exclude-newer = "7 days"
+
+# [CONFIGURE] Exempt specific packages that require immediate security patches
+[tool.uv.exclude-newer-package]
+certifi = "2026-01-01T00:00:00Z"
+
+# Enforce a single private/upstream index to prevent dependency confusion.
+# WARNING: NEVER use `--extra-index-url` (pip) or secondary unpinned indexes,
+# which expose projects to package-name squatting across registries.
+[[tool.uv.index]]
+name = "corp-pypi" # [CONFIGURE]
+url = "https://pkgs.dev.azure.com/YOUR_ORG/YOUR_PROJECT/_packaging/YOUR_FEED/pypi/simple/" # [CONFIGURE]
+default = true
+
+# CI guidance: always enforce lockfile integrity with:
+#   uv sync --frozen --locked
+# (Equivalent to setting frozen = true in CI invocations.)
+
+[tool.uv.audit]
+# [CONFIGURE] Fail audit on known advisories; ignore specific vetted CVEs only with expiration
+# ignore = ["GHSA-xxxx-xxxx-xxxx"]
+
+# ==============================================================================
+# Runtime Malware & Cooldown Checks (Environment & pip 26.1+ Equivalents)
+# ==============================================================================
+# Enable uv's malware check in CI / developer shells:
+#   export UV_MALWARE_CHECK=1
+#
+# Equivalent pip 26.1+ command enforcing cooldown and cryptographic hashes:
+#   pip install --uploaded-prior-to P7D --require-hashes -r requirements.lock
+#
+# ==============================================================================
+# External PEP 740 Digital Attestation Verification
+# ==============================================================================
+# WARNING: Neither `pip` nor `uv` verifies PEP 740 attestations at install time!
+# Verify downloaded wheels/sdists out-of-band before installation or promotion:
+#   pypi-attestations verify pypi --repository owner/repo dist/*.whl

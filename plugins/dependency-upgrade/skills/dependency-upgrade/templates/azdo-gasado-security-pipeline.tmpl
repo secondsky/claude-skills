@@ -1,0 +1,129 @@
+# templates/gasado-security-stage.yml — Hardened Azure Pipelines `extends`-compatible GASADO template
+# Combines GitHub Advanced Security for Azure DevOps (GASADO) dependency scanning
+# with pinned osv-scanner v2.7.1 SARIF reporting for ecosystems/vendored deps GASADO misses.
+# Customize values marked with [CONFIGURE].
+
+parameters:
+  - name: packageManager
+    type: string
+    default: npm
+    values:
+      - npm
+      - pnpm
+      - nuget
+      - uv
+      - gradle
+  - name: sourcePath
+    type: string
+    default: $(Build.SourcesDirectory)
+  - name: directoryExclusionList
+    type: string
+    default: "**/node_modules,**/bin,**/obj,**/.venv"
+  - name: dependencyScanningTimeout
+    type: number
+    default: 600
+
+stages:
+  - stage: SecurityScan
+    displayName: GASADO & OSV-Scanner Security Stage
+    jobs:
+      - job: DependencyAndSarifScan
+        displayName: Restore, Scan, and Publish SARIF
+        pool:
+          vmImage: ubuntu-latest # Ephemeral Microsoft-hosted agent recommended
+        variables:
+          # Required when repository cannot be inferred automatically
+          advancedsecurity.publish.repository.infer: "true"
+        steps:
+          - checkout: self
+            clean: true
+            persistCredentials: false
+
+          # --------------------------------------------------------------------
+          # 1. Parameterized package restore BEFORE GASADO dependency scanning
+          # --------------------------------------------------------------------
+          - ${{ if eq(parameters.packageManager, 'npm') }}:
+              - bash: npm ci --ignore-scripts
+                displayName: Restore npm dependencies (scripts disabled)
+                workingDirectory: ${{ parameters.sourcePath }}
+
+          - ${{ if eq(parameters.packageManager, 'pnpm') }}:
+              - bash: |
+                  set -euo pipefail
+                  corepack enable
+                  pnpm install --frozen-lockfile --ignore-scripts
+                displayName: Restore pnpm dependencies (scripts disabled)
+                workingDirectory: ${{ parameters.sourcePath }}
+
+          - ${{ if eq(parameters.packageManager, 'nuget') }}:
+              - task: NuGetAuthenticate@1
+                displayName: Authenticate NuGet feeds
+              - bash: dotnet restore --locked-mode
+                displayName: Restore NuGet dependencies (locked mode)
+                workingDirectory: ${{ parameters.sourcePath }}
+
+          - ${{ if eq(parameters.packageManager, 'uv') }}:
+              - bash: uv sync --frozen --locked --no-install-project
+                displayName: Restore Python dependencies with uv (frozen/locked)
+                workingDirectory: ${{ parameters.sourcePath }}
+
+          - ${{ if eq(parameters.packageManager, 'gradle') }}:
+              - bash: ./gradlew --write-locks --refresh-dependencies dependencies
+                displayName: Resolve Gradle dependencies with strict locking
+                workingDirectory: ${{ parameters.sourcePath }}
+
+          # --------------------------------------------------------------------
+          # 2. Single AdvancedSecurity-Dependency-Scanning@1 task per job
+          # --------------------------------------------------------------------
+          - task: AdvancedSecurity-Dependency-Scanning@1
+            displayName: GASADO Dependency Scanning
+            inputs:
+              directoryExclusionList: ${{ parameters.directoryExclusionList }}
+            env:
+              DependencyScanning.Timeout: ${{ parameters.dependencyScanningTimeout }}
+              DependencyScanning.SourcePath: ${{ parameters.sourcePath }}
+
+          # --------------------------------------------------------------------
+          # 3. Complementary osv-scanner v2.7.1 (checksum-verified, no curl|bash)
+          #    Covers ecosystems/vendored dependencies GASADO may miss (e.g. Bun, uv)
+          # --------------------------------------------------------------------
+          - bash: |
+              set -euo pipefail
+              OSV_VERSION="2.7.1"
+              OSV_BIN="osv-scanner_linux_amd64"
+              OSV_URL="https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}/${OSV_BIN}"
+              CHECKSUMS_URL="https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}/osv-scanner_${OSV_VERSION}_SHA256SUMS"
+
+              TMP_DIR="$(mktemp -d)"
+              curl -fsSL -o "${TMP_DIR}/${OSV_BIN}" "${OSV_URL}"
+              curl -fsSL -o "${TMP_DIR}/SHA256SUMS" "${CHECKSUMS_URL}"
+
+              (cd "${TMP_DIR}" && grep " ${OSV_BIN}$" SHA256SUMS | sha256sum -c -)
+              chmod +x "${TMP_DIR}/${OSV_BIN}"
+
+              "${TMP_DIR}/${OSV_BIN}" scan source \
+                --recursive \
+                --format sarif \
+                --output "$(Build.ArtifactStagingDirectory)/osv-scanner.sarif" \
+                "${SCAN_SOURCE_PATH}" || true
+            displayName: Run pinned osv-scanner v2.7.1 (SARIF)
+            env:
+              SCAN_SOURCE_PATH: ${{ parameters.sourcePath }}
+
+          # --------------------------------------------------------------------
+          # 4. Publish OSV-Scanner SARIF into Azure DevOps Advanced Security
+          # --------------------------------------------------------------------
+          - task: AdvancedSecurity-Publish@1
+            displayName: Publish OSV-Scanner SARIF to Advanced Security
+            inputs:
+              SarifsInputDirectory: $(Build.ArtifactStagingDirectory)
+
+          # --------------------------------------------------------------------
+          # 5. Post-build cache purge (essential if self-hosted agents are used)
+          # --------------------------------------------------------------------
+          - bash: |
+              set -euo pipefail
+              rm -rf "$(Agent.TempDirectory)"/* || true
+              npm cache clean --force 2>/dev/null || true
+            displayName: Purge temporary build and package caches
+            condition: always()

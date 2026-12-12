@@ -1,8 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": ["config:best-practices"],
+
+  "enabledManagers": ["npm", "github-actions"],
 
   "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "osvVulnerabilityAlerts": true,
 
   "schedule": [
     "before 3am on Monday"
@@ -11,15 +15,18 @@
 
   "packageRules": [
     {
-      "description": "Automerge minor and patch updates after cooldown",
+      "description": "Automerge stable minor and patch updates after cooldown (never automerge 0.x breaking minors)",
       "matchUpdateTypes": ["minor", "patch"],
+      "matchCurrentVersion": "!/^0/",
       "automerge": true,
+      "platformAutomerge": true,
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Require manual review for major updates, longer cooldown",
+      "description": "Require Dashboard approval and longer cooldown for major updates",
       "matchUpdateTypes": ["major"],
       "automerge": false,
+      "dependencyDashboardApproval": true,
       "minimumReleaseAge": "14 days",
       "labels": ["major-update", "review-required"]
     },

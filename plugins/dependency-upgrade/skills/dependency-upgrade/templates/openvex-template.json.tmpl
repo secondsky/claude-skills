@@ -1,0 +1,59 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://example.com/vex/2026/vex-example-001",
+  "author": "Security Engineering Team <security@example.com>",
+  "timestamp": "2026-12-12T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2024-45296"
+      },
+      "products": [
+        {
+          "@id": "pkg:npm/path-to-regexp@6.2.1"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "path-to-regexp is only invoked on static build-time route manifests; untrusted user input never reaches backtracking regex compilation."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2024-35195"
+      },
+      "products": [
+        {
+          "@id": "pkg:pypi/requests@2.31.0"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "inline_mitigations_already_exist",
+      "impact_statement": "All outbound HTTP sessions explicitly enforce verify=True per request and disallow ambient environment proxy/cert overrides."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2025-27152"
+      },
+      "products": [
+        {
+          "@id": "pkg:npm/axios@1.8.2"
+        }
+      ],
+      "status": "fixed",
+      "action_statement": "Upgraded axios from 1.7.9 to 1.8.2 to remediate SSRF via absolute URL handling."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-00001"
+      },
+      "products": [
+        {
+          "@id": "pkg:pypi/urllib3@2.2.3"
+        }
+      ],
+      "status": "under_investigation",
+      "action_statement": "Evaluating whether redirect header stripping affects internal service-to-service clients."
+    }
+  ]
+}

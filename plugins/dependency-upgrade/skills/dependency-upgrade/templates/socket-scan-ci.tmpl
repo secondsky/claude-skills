@@ -1,8 +1,10 @@
 # Socket CI Security Gate
+# Copy to .github/workflows/socket-security.yml
 # Blocks PRs that violate your organization's security policy
 # Runs on every push and pull request
 #
 # Requires: SOCKET_CLI_API_TOKEN secret in GitHub repo/org settings
+# Refresh pinned action SHAs with: pinact run --update
 # Docs: https://docs.socket.dev/docs/socket-ci
 
 name: socket-security
@@ -22,7 +24,14 @@ concurrency:
 jobs:
   socket-ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
+        with:
+          egress-policy: audit
+          disable-sudo-and-containers: true
+
       - name: Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -33,10 +42,12 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Install Socket CLI
-        run: npm install -g socket
+      - name: Install lockfile-pinned dependencies
+        # Add `@socketsecurity/cli` to devDependencies so the CLI version is
+        # integrity-checked in your lockfile (avoids ad-hoc global installs).
+        run: npm ci --ignore-scripts
 
       - name: Run Socket CI Gate
         env:
           SOCKET_CLI_API_TOKEN: ${{ secrets.SOCKET_CLI_API_TOKEN }}
-        run: socket ci
+        run: npx --no-install socket ci

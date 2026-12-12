@@ -22,9 +22,17 @@ npmPreapprovedPackages:
 # === REGISTRY ===
 npmRegistryServer: "https://registry.npmjs.org/"
 
+# [CONFIGURE] Pin scoped private registries over HTTPS
+# npmScopes:
+#   my-org:
+#     npmRegistryServer: "https://npm.pkg.github.com"
+#     npmAlwaysAuth: true
+#     npmAuthToken: "${NPM_AUTH_TOKEN:-}"
+
 # === SECURITY ===
-# Require integrity checks
+# Require integrity checks and forbid plain HTTP registries
 unsafeHttpWhitelist: []
 
 # === DETERMINISTIC INSTALLS ===
-# In CI, use: yarn install --immutable --immutable-cache
+# In CI, always enforce the lockfile and cache without modifying them:
+#   yarn install --immutable --immutable-cache

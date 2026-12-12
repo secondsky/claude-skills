@@ -1,0 +1,44 @@
+# GitHub Dependency Review Gate
+# Copy to .github/workflows/dependency-review.yml
+# Blocks PRs that introduce vulnerable dependencies or denied licenses
+#
+# Refresh pinned action SHAs with: pinact run --update
+# Docs: https://github.com/actions/dependency-review-action
+
+name: dependency-review
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
+        with:
+          egress-policy: audit
+          disable-sudo-and-containers: true
+
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # v5.0.1
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime
+          # [CONFIGURE] Adjust denied SPDX license identifiers for your organization policy
+          deny-licenses: AGPL-3.0, GPL-3.0, SSPL-1.0, LGPL-2.0
+          # [CONFIGURE] Keep 'never' for strict contents:read least-privilege;
+          # to post PR summary comments, set 'always' and add `pull-requests: write` to job permissions.
+          comment-summary-in-pr: never

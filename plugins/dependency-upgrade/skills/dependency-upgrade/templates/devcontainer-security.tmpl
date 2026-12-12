@@ -15,7 +15,8 @@
   ],
 
   "containerEnv": {
-    "NODE_OPTIONS": "--disable-proto=delete"
+    "NODE_OPTIONS": "--disable-proto=delete",
+    "npm_config_ignore_scripts": "true"
   },
 
   "postCreateCommand": "npm ci --ignore-scripts",
@@ -29,5 +30,11 @@
     }
   },
 
-  "remoteUser": "node"
+  "remoteUser": "node",
+
+  "_securityGuidance": {
+    "imageDigestPinning": "[CONFIGURE] Pin the base image and features by @sha256:... digest for reproducible builds.",
+    "ignoreScripts": "npm_config_ignore_scripts=true and postCreateCommand --ignore-scripts block lifecycle scripts during container setup.",
+    "readOnlyRootFilesystem": "[CONFIGURE] For stricter isolation, add '--read-only' and '--tmpfs=/tmp:rw,noexec,nosuid' to runArgs (verify VS Code server paths)."
+  }
 }

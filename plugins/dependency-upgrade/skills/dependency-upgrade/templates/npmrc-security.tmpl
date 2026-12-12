@@ -9,23 +9,36 @@ ignore-scripts=true
 # Block git-based dependencies from re-enabling scripts (npm CLI 11.10.0+)
 allow-git=none
 
+# === FETCH RESTRICTIONS (npm 12+ / May 2026+) ===
+# [CONFIGURE] Uncomment on npm 12+ to block local file, remote tarball, and directory deps
+# allow-file=none
+# allow-remote=none
+# allow-directory=none
+
 # === COOLDOWN PERIOD ===
 # Only install package versions published at least 7 days ago (npm CLI 11.10.0+)
 # Adjust value (in days): 3 (aggressive), 7 (recommended), 14 (conservative)
 min-release-age=7
 
 # Optional: exempt specific packages or scopes from the cooldown
+# [CONFIGURE] Add packages that genuinely need same-day updates
 # min-release-age-exclude[]=@types/react
 # min-release-age-exclude[]=typescript
 # min-release-age-exclude[]=esbuild
 
 # === REGISTRY ===
-# Use official npm registry
+# Use official npm registry over HTTPS
 registry=https://registry.npmjs.org/
 
 # === SECURITY ===
-# Require integrity checks on all packages
+# Require TLS certificate verification on all registry requests
 strict-ssl=true
+
+# === FLOOR ENFORCEMENT (package.json) ===
+# Enforce npm 11.10+ / 12+ in package.json so contributors and CI cannot silently
+# downgrade to an older npm that ignores min-release-age or allow-git:
+#   "packageManager": "npm@11.10.0",
+#   "devEngines": { "packageManager": { "name": "npm", "version": ">=11.10.0", "onFail": "error" } }
 
 # === OPTIONAL: SCRIPT ALLOWLIST ===
 # To allow specific packages to run scripts, use @lavamoat/allow-scripts

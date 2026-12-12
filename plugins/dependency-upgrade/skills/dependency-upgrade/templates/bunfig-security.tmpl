@@ -19,5 +19,19 @@ minimumReleaseAgeExcludes = [
 # === REGISTRY ===
 registry = "https://registry.npmjs.org/"
 
+# === POST-INSTALL SCRIPTS (package.json) ===
+# Bun blocks lifecycle scripts (postinstall, preinstall) by default.
+# Only packages explicitly listed in `trustedDependencies` in package.json
+# are permitted to run lifecycle scripts:
+#   "trustedDependencies": ["esbuild", "sharp"]
+
+# === DETERMINISTIC INSTALLS & LOCKFILE SCANNING ===
+# In CI, always enforce the lockfile:
+#   bun install --frozen-lockfile
+#
+# Note: lockfile-lint does not support bun.lock. Pair bun.lock with
+# OSV-Scanner v2 (osv-scanner --lockfile=bun.lock) or Socket CLI (socket ci)
+# for vulnerability and supply-chain verification.
+
 # === PEER DEPENDENCIES ===
 # Bun handles peer deps automatically; no configuration needed
