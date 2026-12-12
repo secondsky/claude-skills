@@ -1,0 +1,61 @@
+# deny.toml — Production cargo-deny Supply-Chain Policy
+# Copy to deny.toml in your Rust workspace root and run: cargo deny check
+# Customize values marked with [CONFIGURE].
+
+[graph]
+all-features = false
+no-default-features = false
+
+[advisories]
+version = 2
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+yanked = "deny"
+unmaintained = "all"
+unsound = "all"
+# [CONFIGURE] Add temporary, justified advisory ignores with expiration dates if needed
+ignore = []
+
+[licenses]
+version = 2
+# Allowlist permissive licenses; copyleft licenses (e.g. GPL-3.0, AGPL-3.0) are
+# automatically denied when omitted from this allowlist.
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Zlib",
+]
+confidence-threshold = 0.8
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+highlight = "all"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
+
+# ==============================================================================
+# Companion Tooling & Security Caveats
+# ==============================================================================
+# 1. Run cargo-audit alongside cargo-deny in CI:
+#      cargo audit --deny warnings
+#
+# 2. Optional supply-chain peer review with cargo-vet:
+#      cargo vet init
+#      cargo vet import mozilla
+#      cargo vet import google
+#      cargo vet
+#
+# 3. IMPORTANT CAVEAT:
+#    Stable Cargo CANNOT disable `build.rs` build scripts or procedural macros
+#    (`proc-macro`) during `cargo build` or `cargo check`. Always run builds in
+#    isolated/ephemeral CI environments and vet new crates before adding them.

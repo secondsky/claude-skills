@@ -1,0 +1,50 @@
+// build.gradle.kts — Gradle Strict Dependency Locking & Verification Snippet
+// Merge into your project's build.gradle.kts (and settings.gradle.kts if using pluginManagement).
+// Customize values marked with [CONFIGURE].
+
+// 1. Lock buildscript/plugin classpaths explicitly.
+//    CRITICAL: Gradle plugins execute arbitrary code at build time and are NOT
+//    covered by project-level `dependencyLocking.lockAllConfigurations()`.
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
+// 2. Enable strict dependency locking across all project configurations.
+//    WARNING: Never use `-SNAPSHOT` versions with strict dependency locking;
+//    dynamic snapshots break reproducible lockfiles.
+dependencyLocking {
+    lockMode.set(LockMode.STRICT)
+    lockAllConfigurations()
+}
+
+// 3. Example transitive dependency constraint to pin vulnerable sub-dependencies.
+dependencies {
+    constraints {
+        // [CONFIGURE] Pin a transitive dependency to a patched version
+        implementation("com.fasterxml.jackson.core:jackson-databind:2.18.3") {
+            because("Pin transitive dependency to remediate known advisories")
+        }
+    }
+}
+
+// ==============================================================================
+// Companion Verification: gradle/verification-metadata.xml
+// ==============================================================================
+// Generate / refresh checksums and ASCII-armored PGP verification metadata:
+//   ./gradlew --write-verification-metadata sha256 --no-build-cache --refresh-dependencies
+//
+// Store trusted public keys in an offline ASCII-armored keyring:
+//   gradle/verification-keyring.keys
+//
+// In gradle/verification-metadata.xml, disable runtime key-server lookups:
+//   <configuration>
+//     <verify-metadata>true</verify-metadata>
+//     <verify-signatures>true</verify-signatures>
+//     <key-servers enabled="false"/>
+//   </configuration>
+//
+// IMPORTANT: `gradle/verification-metadata.xml` verifies artifact integrity
+// (hashes/signatures), NOT dependency resolution state. It does NOT replace
+// `gradle.lockfile` for Software Composition Analysis (SCA) or reproducible builds.

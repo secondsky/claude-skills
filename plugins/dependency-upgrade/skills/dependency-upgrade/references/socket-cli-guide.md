@@ -1,11 +1,12 @@
 # Socket CLI Guide
 
-Comprehensive reference for using Socket CLI to secure dependency upgrades with proactive scanning, automated CVE fixing, and CI enforcement.
+Comprehensive reference for using Socket CLI to secure dependency upgrades with proactive scanning, automated CVE fixing, and CI enforcement across GitHub Actions and Azure Pipelines.
 
 ## Installation & Authentication
 
 ```bash
-npm install -g socket
+# Pin an explicit version in CI; install globally for local developer wrappers
+npm install -g @socketsecurity/cli
 ```
 
 ### Authentication
@@ -82,7 +83,7 @@ The deep score reflects the minimum score across all transitive dependencies. A 
 |----------|-----|-----|
 | Quick check before installing | `shallow` | Fast, evaluates just the target |
 | Evaluating a major upgrade | `score` (deep) | Catches transitive supply chain risks |
-| CI policy gate | `scan` (not package) | Evaluates your whole project |
+| CI policy gate | `scan` / `ci` (not `package`) | Evaluates your whole project |
 | Comparing two packages | `shallow` | Quick side-by-side comparison |
 
 ## Project Scanning
@@ -108,7 +109,7 @@ socket scan create --report --json
 socket scan create --report --markdown
 ```
 
-A scan uploads manifest files (package.json, requirements.txt, etc.) to Socket for analysis. No source code is sent.
+A scan uploads manifest files (`package.json`, `requirements.txt`, lockfiles, etc.) to Socket for analysis. No source code is sent.
 
 **API requirements**: 1 unit + `full-scans:create` permission. Report adds 2 units + `full-scans:list` + `security-policy:read`.
 
@@ -135,7 +136,7 @@ socket scan report <SCAN_ID> --license --markdown
 socket scan report <SCAN_ID> --short
 ```
 
-Fold levels: `none` (every occurrence) → `file` → `version` (recommended) → `pkg`.
+Fold levels: `none` (every occurrence) -> `file` -> `version` (recommended) -> `pkg`.
 
 ## Scan Diffs
 
@@ -258,7 +259,7 @@ socket optimize --prod
 socket optimize ./path/to/project
 ```
 
-This adds `overrides` (npm/pnpm) or `resolutions` (yarn) to your package.json that redirect vulnerable transitive dependencies to Socket's secure patches.
+This adds `overrides` (npm/pnpm) or `resolutions` (yarn) to your `package.json` that redirect vulnerable transitive dependencies to Socket's secure patches.
 
 ## Safe Install Wrappers
 
@@ -307,15 +308,60 @@ compdef _npm socket-npm
 $(complete -p npm | sed 's/npm$/socket-npm/')
 ```
 
-### Combining with npq
+## Combining Socket CLI with OSV-Scanner v2 and `npq`
 
-npq (pre-install auditor) can use socket-npm as its package manager:
+Socket CLI, **OSV-Scanner v2**, and **`npq`** complement each other across local development and CI/CD:
 
-```bash
-NPQ_PKG_MGR=socket-npm npq install express
+| Tool | Strength | Cost / Auth | Best Used For |
+|------|----------|-------------|---------------|
+| **Socket CLI** | Behavioral malware detection, install-script & obfuscation alerts, `socket fix`, `socket ci` | Free wrapper; token for CI/fix | Behavioral supply-chain gating in CI and safe `npm`/`npx` wrapping |
+| **OSV-Scanner v2** | Open-source vulnerability + container/OS scanning across 15+ ecosystems (including `bun.lock`, `uv.lock`, `go.mod`, `Cargo.lock`, Docker images) | 100% free, no token | Vulnerability & container scanning in CI, especially for Bun/Go/Rust/Python where `lockfile-lint` doesn't apply |
+| **`npq`** | Local pre-install marshalls (age < 22d, typosquat, deprecated, expired maintainer domain, provenance) | 100% free, no token | Fast local sanity check before running `npm install` / `pnpm add` / `bun add` |
+
+### When to Combine Them
+- **Local dev (free)**: Use `npq` (`NPQ_PKG_MGR=pnpm npq install <pkg>`) or `socket npm install <pkg>` before adding new packages. Note that running `NPQ_PKG_MGR=socket-npm npq install <pkg>` is redundant for npm because `socket npm` already checks the full transitive graph.
+- **CI/CD (polyglot / Bun / containers)**: Run **`osv-scanner scan --lockfile=bun.lock`** (or `osv-scanner scan -r .`) for zero-cost CVE coverage across all lockfiles and container layers, and pair with **`socket ci`** for behavioral supply-chain and policy enforcement.
+
+## Hardened CI Integration (GitHub Actions & Azure Pipelines)
+
+### GitHub Actions Templates
+Use the hardened, SHA-pinned workflow templates in this skill:
+- **`templates/socket-scan-ci.tmpl`** — Runs `socket ci` on PRs and pushes with minimal `permissions: { contents: read }`, frozen lockfile install, and egress-hardened runner controls.
+- **`templates/socket-fix-ci.tmpl`** — Runs `socket fix --autopilot --minimum-release-age 7d` on a schedule or `workflow_dispatch` with scoped permissions and pinned actions.
+
+### Azure Pipelines (`azure-pipelines.yml`)
+Run `socket ci` inside a hardened Azure Pipeline using a secret pipeline variable (`SOCKET_CLI_API_TOKEN`), frozen lockfile install, and an explicitly pinned `@socketsecurity/cli` version (never `@latest`):
+
+```yaml
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: NodeTool@0
+    displayName: Use Node.js 24
+    inputs:
+      versionSpec: '24.x'
+
+  - script: npm ci --ignore-scripts
+    displayName: Frozen install (scripts disabled)
+
+  - script: npx --yes @socketsecurity/cli@1.1.0 ci
+    displayName: Run Socket CI policy gate
+    env:
+      SOCKET_CLI_API_TOKEN: $(SOCKET_CLI_API_TOKEN)
 ```
 
-Note: `socket npm` performs full transitive analysis and integrates into npm's install flow, so it's more thorough than npq's checks. Running both may be redundant.
+Store `SOCKET_CLI_API_TOKEN` in an Azure DevOps secret variable group (with "Keep this value secret" enabled) and enforce branch policies requiring this pipeline to pass before PRs merge.
 
 ## Project Configuration: `socket.json`
 
@@ -351,18 +397,15 @@ Socket detects issues across five categories:
 - **troll** — Protestware or potentially unwanted behavior
 - **obfuscatedFile** — Obfuscated code detected
 - **installScripts** — Pre/post-install scripts present
-- **manifestConfusion** — Mismatch between package.json and tarball
+- **manifestConfusion** — Mismatch between `package.json` and tarball
 
 ### Vulnerability
 - **criticalCVE**, **cve**, **mediumCVE**, **mildCVE** — Known CVEs by severity
 
-### Quality
+### Quality & Maintenance
 - **deprecated** — Package is deprecated
 - **unmaintained** — No recent maintenance activity
 - **unpopularPackage** — Very low download counts
-
-### Maintenance
-- Part of quality category; signals inactive packages
 
 ### License
 - **noLicenseFound** — No license file detected
@@ -371,16 +414,14 @@ Socket detects issues across five categories:
 
 ## Proactive Upgrade Workflow with Socket CLI
 
-Integrate Socket into every stage of dependency management:
-
 ```
-1. PRE-UPGRADE:   socket scan create --report          → baseline scan
-2. EVALUATE:      socket package score npm <pkg>@<ver>  → assess target safety
-3. SAFE INSTALL:  socket npm install <pkg>              → block malicious packages
-4. POST-UPGRADE:  socket scan create --report          → verify no regressions
-5. DIFF:          socket scan diff <before> <after>     → see exactly what changed
-6. FIX:           socket fix --minimum-release-age 7d   → auto-fix any new CVEs
-7. OPTIMIZE:      socket optimize                       → apply security overrides
+1. PRE-UPGRADE:   socket scan create --report          -> baseline scan
+2. EVALUATE:      socket package score npm <pkg>@<ver> -> assess target safety
+3. SAFE INSTALL:  socket npm install <pkg>             -> block malicious packages
+4. POST-UPGRADE:  socket scan create --report          -> verify no regressions
+5. DIFF:          socket scan diff <before> <after>    -> see exactly what changed
+6. FIX:           socket fix --minimum-release-age 7d  -> auto-fix any new CVEs
+7. OPTIMIZE:      socket optimize                      -> apply security overrides
 ```
 
 ### Quick Reference: Command Cheat Sheet
@@ -402,17 +443,17 @@ Integrate Socket into every stage of dependency management:
 | `socket fix --autopilot` | CI auto-fix with PR creation | Yes |
 | `socket optimize` | Apply security overrides | Yes |
 | `socket login` | Store API token locally | — |
-| `socket scan setup` | Create socket.json defaults | — |
+| `socket scan setup` | Create `socket.json` defaults | — |
 
 ## Supported Ecosystems
 
 Socket CLI supports:
 - **JavaScript/TypeScript**: npm, pnpm (v6+), Yarn (classic + berry), Bun
-- **Python**: pip, uv (requirements.txt, uv.lock)
-- **Java**: Maven, Gradle (with gradle.lockfile)
+- **Python**: pip, uv (`requirements.txt`, `uv.lock`, `pyproject.toml`)
+- **Java**: Maven, Gradle (with `gradle.lockfile`)
 - **Ruby**: RubyGems
-- **Go**: go.sum/go.mod
+- **Go**: `go.sum` / `go.mod`
 - **Rust**: Cargo
-- **C#**: NuGet (packages.lock.json coming soon)
+- **C#**: NuGet
 
-`socket npm` / `socket npx` wrappers only work with npm. For other package managers, use `socket scan create` for analysis and `socket fix` for remediation.
+`socket npm` / `socket npx` wrappers only work with npm. For other package managers, use `socket scan create` / `socket ci` for analysis and `socket fix` for remediation.

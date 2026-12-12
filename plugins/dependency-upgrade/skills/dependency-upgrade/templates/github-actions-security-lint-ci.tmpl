@@ -1,0 +1,67 @@
+# GitHub Actions Security Lint Gate
+# Copy to .github/workflows/actions-security-lint.yml
+# Runs zizmor (with online impostor-commit audit), pinact --check, and actionlint
+#
+# Refresh pinned action SHAs with: pinact run --update
+
+name: actions-security-lint
+on:
+  push:
+    paths:
+      - '.github/workflows/**'
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: actions-security-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
+        with:
+          egress-policy: audit
+          disable-sudo-and-containers: true
+
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor security audit
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd  # v0.8.1
+        with:
+          advanced-security: false
+          online-audits: true
+          token: ${{ github.token }}
+
+      - name: Install pinned pinact and actionlint
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINACT_VERSION: "v5.0.2"
+          ACTIONLINT_VERSION: "v1.7.12"
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/bin"
+          gh release download "${PINACT_VERSION}" -R suzuki-shunsuke/pinact \
+            -p "pinact_linux_amd64.tar.gz" -D "${RUNNER_TEMP}"
+          tar -xzf "${RUNNER_TEMP}/pinact_linux_amd64.tar.gz" -C "${RUNNER_TEMP}/bin" pinact
+          gh release download "${ACTIONLINT_VERSION}" -R rhysd/actionlint \
+            -p "actionlint_${ACTIONLINT_VERSION#v}_linux_amd64.tar.gz" -D "${RUNNER_TEMP}"
+          tar -xzf "${RUNNER_TEMP}/actionlint_${ACTIONLINT_VERSION#v}_linux_amd64.tar.gz" -C "${RUNNER_TEMP}/bin" actionlint
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+
+      - name: Verify action SHA pins and workflow syntax
+        run: |
+          pinact run --check
+          actionlint

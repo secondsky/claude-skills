@@ -8,6 +8,9 @@
 # 3 days = 4320, 7 days = 10080, 14 days = 20160, 21 days = 30240
 minimumReleaseAge: 10080
 
+# Enforce cooldown strictly even when a version is explicitly pinned
+minimumReleaseAgeStrict: true
+
 # Packages that bypass the cooldown
 # [CONFIGURE] Add packages that need same-day updates
 minimumReleaseAgeExclude:
@@ -17,7 +20,7 @@ minimumReleaseAgeExclude:
   - esbuild
 
 # === POST-INSTALL SCRIPTS ===
-# Preferred (pnpm 10.26+): map of package → true/false
+# Preferred (pnpm 10.26+): map of package -> true/false
 # [CONFIGURE] Add packages that genuinely need build scripts
 allowBuilds:
   esbuild: true
@@ -42,6 +45,12 @@ trustPolicyIgnoreAfter: 43200  # minutes (30 days)
 # === EXOTIC DEPENDENCY BLOCKING (pnpm 10.26+) ===
 # Prevent transitive deps from using git repos or tarball URLs
 blockExoticSubdeps: true
+
+# === CENTRALIZED VERSION PINNING (CATALOG) ===
+# [CONFIGURE] Uncomment to pin shared dependency versions across all workspace packages
+# catalog:
+#   react: ^19.1.0
+#   typescript: ^5.8.0
 
 # === WORKSPACES (if using monorepo) ===
 # [CONFIGURE] Uncomment and adjust for monorepo

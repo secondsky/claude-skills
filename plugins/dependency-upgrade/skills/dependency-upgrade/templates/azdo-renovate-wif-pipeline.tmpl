@@ -1,0 +1,108 @@
+# azure-pipelines-renovate.yml — Scheduled Renovate with Entra ID Workload Identity Federation (Zero-PAT)
+# Copy to azure-pipelines-renovate.yml and place renovate_bot_config.json (below) in the same repository.
+# Customize values marked with [CONFIGURE].
+
+trigger: none
+pr: none
+
+schedules:
+  - cron: "0 6 * * 1" # Weekly on Monday at 06:00 UTC [CONFIGURE]
+    displayName: Weekly Renovate dependency check
+    branches:
+      include:
+        - main
+    always: true
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  # [CONFIGURE] Set to false and configure repositories in renovate_bot_config.json for targeted runs
+  RENOVATE_AUTODISCOVER: "true"
+  RENOVATE_CONFIG_FILE: "renovate_bot_config.json"
+
+jobs:
+  - job: Renovate
+    displayName: Run Renovate via Workload Identity Federation
+    steps:
+      - checkout: self
+        persistCredentials: false
+
+      - task: AzureCLI@3
+        displayName: Acquire Entra ID OIDC token for Azure DevOps
+        inputs:
+          # [CONFIGURE] Use an Entra ID Workload Identity Federation service connection.
+          # connectionType: azureResourceManager (or azureDevOps if configured) with allowNoSubscriptions: true
+          azureSubscription: "sc-renovate-wif" # [CONFIGURE]
+          scriptType: bash
+          scriptLocation: inlineScript
+          allowNoSubscriptions: true
+          inlineScript: |
+            set -euo pipefail
+            TOKEN="$(az account get-access-token \
+              --resource 499b84ac-1321-427f-aa17-267ca6975798 \
+              --query accessToken -o tsv)"
+            echo "##vso[task.setvariable variable=RENOVATE_TOKEN;issecret=true]${TOKEN}"
+
+      - task: NodeTool@0
+        displayName: Install Node.js 22
+        inputs:
+          versionSpec: "22.x"
+
+      - bash: |
+          set -euo pipefail
+          # Pinned Renovate CLI version (no unpinned @latest or curl | bash)
+          npx --yes renovate@43.133.0
+        displayName: Execute Renovate
+        env:
+          RENOVATE_PLATFORM: azure
+          RENOVATE_ENDPOINT: $(System.CollectionUri)
+          RENOVATE_TOKEN: $(RENOVATE_TOKEN)
+          RENOVATE_AUTODISCOVER: $(RENOVATE_AUTODISCOVER)
+          RENOVATE_CONFIG_FILE: $(RENOVATE_CONFIG_FILE)
+
+# ==============================================================================
+# Companion File: renovate_bot_config.json
+# Save the JSON below (uncommented) as renovate_bot_config.json in the repo root.
+# Note: When using RENOVATE_AUTODISCOVER=true, hostRules for private Azure
+# Artifacts feeds can reuse RENOVATE_TOKEN via env or Azure DevOps WIF feed permissions.
+# ==============================================================================
+# {
+#   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+#   "extends": ["config:recommended"],
+#   "minimumReleaseAge": "7 days",
+#   "internalChecksFilter": "strict",
+#   "osvVulnerabilityAlerts": true,
+#   "enabledManagers": [
+#     "npm",
+#     "nuget",
+#     "pip_requirements",
+#     "pep621",
+#     "cargo",
+#     "gradle",
+#     "azure-pipelines"
+#   ],
+#   "azure-pipelines": {
+#     "managerFilePatterns": ["/\\.azuredevops/.*\\.ya?ml$/", "/azure-pipelines.*\\.ya?ml$/"]
+#   },
+#   "hostRules": [
+#     {
+#       "description": "Private Azure Artifacts npm/NuGet feed auth [CONFIGURE org/project/feed]",
+#       "matchHost": "pkgs.dev.azure.com",
+#       "hostType": "npm",
+#       "token": "{{secrets.RENOVATE_TOKEN}}"
+#     },
+#     {
+#       "description": "Yarn requires exact feed URL match for Azure Artifacts [CONFIGURE]",
+#       "matchHost": "https://pkgs.dev.azure.com/YOUR_ORG/YOUR_PROJECT/_packaging/YOUR_FEED/npm/registry/",
+#       "hostType": "yarn",
+#       "token": "{{secrets.RENOVATE_TOKEN}}"
+#     },
+#     {
+#       "description": "Azure Pipelines tasks internal API datasource [CONFIGURE org]",
+#       "matchHost": "dev.azure.com",
+#       "hostType": "azure-pipelines-tasks",
+#       "token": "{{secrets.RENOVATE_TOKEN}}"
+#     }
+#   ]
+# }

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- =========================================================================
+     File 1: nuget.config
+     Save to repository root as nuget.config.
+     In Azure Pipelines, run NuGetAuthenticate@1 before dotnet restore.
+     Note: Azure Artifacts "Upstream / Public Feeds" legacy endpoints are
+     scheduled for retirement in 2027; configure explicit nuget.org mapping
+     and auditSources directly as shown below.
+     Customize values marked with [CONFIGURE].
+     ========================================================================= -->
+<configuration>
+  <packageSources>
+    <clear />
+    <!-- [CONFIGURE] Replace with your Azure Artifacts NuGet v3 feed URL -->
+    <add key="AzureArtifactsPrivate" value="https://pkgs.dev.azure.com/YOUR_ORG/YOUR_PROJECT/_packaging/YOUR_FEED/nuget/v3/index.json" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />
+  </packageSources>
+
+  <!-- Prevent dependency confusion by binding internal prefixes to the private feed -->
+  <packageSourceMapping>
+    <packageSource key="AzureArtifactsPrivate">
+      <!-- [CONFIGURE] Internal package prefixes -->
+      <package pattern="YourCompany.*" />
+    </packageSource>
+    <packageSource key="nuget.org">
+      <package pattern="*" />
+    </packageSource>
+  </packageSourceMapping>
+
+  <!-- Dedicated NuGetAudit vulnerability database source -->
+  <auditSources>
+    <clear />
+    <add key="nuget.org" value="https://data.nuget.org/v3/index.json" />
+  </auditSources>
+</configuration>
+
+<!-- =========================================================================
+     File 2: Directory.Packages.props
+     Save to repository root as Directory.Packages.props.
+     Enforces Central Package Management (CPM), lockfiles, and NuGetAudit.
+     Customize values marked with [CONFIGURE].
+     ========================================================================= -->
+<Project>
+  <PropertyGroup>
+    <!-- Central Package Management -->
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
+
+    <!-- Reproducible lockfile restoration (pair with `dotnet restore - -locked-mode` in CI) -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+
+    <!-- NuGetAudit vulnerability scanning -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>moderate</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <!-- Fail CI/Release builds on High (NU1903) and Critical (NU1904) advisories -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' or '$(TF_BUILD)' == 'true'">
+    <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- [CONFIGURE] Example GlobalPackageReference applied to all projects -->
+    <GlobalPackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" />
+
+    <!-- [CONFIGURE] Example direct package version -->
+    <PackageVersion Include="Serilog" Version="4.2.0" />
+
+    <!-- [CONFIGURE] Exact transitive dependency pin syntax using bracket notation -->
+    <PackageVersion Include="System.Text.Json" Version="[9.0.4]" />
+  </ItemGroup>
+</Project>

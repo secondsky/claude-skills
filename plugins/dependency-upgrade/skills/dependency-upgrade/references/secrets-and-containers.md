@@ -1,10 +1,10 @@
 # Dev Environment Hardening: Secrets & Containers
 
-Isolate dependency execution and protect sensitive data from supply chain attacks.
+Isolate dependency execution, harden CI runners, lock down credential files, and protect sensitive data from supply chain attacks.
 
 ## Dev Containers
 
-Running `npm install` on a host machine exposes the entire system to malicious packages. Dev containers limit blast radius.
+Running `npm install` on a host machine exposes the entire system to malicious packages. Dev containers limit blast radius. Always pin container images to immutable `@sha256:...` digests rather than mutable tags.
 
 ### Basic Setup
 
@@ -13,7 +13,7 @@ Create `.devcontainer/devcontainer.json`:
 ```json
 {
   "name": "Node.js Dev Container",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24@sha256:0000000000000000000000000000000000000000000000000000000000000000",
   "features": {
     "ghcr.io/devcontainers/features/1password:1": {}
   },
@@ -31,7 +31,8 @@ Create `.devcontainer/devcontainer.json`:
 ```jsonc
 {
   "name": "Node.js Hardened Dev Container",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  // Replace with the verified SHA256 digest for your base image
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24@sha256:0000000000000000000000000000000000000000000000000000000000000000",
   "runArgs": [
     "--security-opt=no-new-privileges:true",
     "--cap-drop=ALL",
@@ -47,16 +48,56 @@ Create `.devcontainer/devcontainer.json`:
 ```
 
 Security controls:
-- `no-new-privileges:true` — prevents privilege escalation
-- `--cap-drop=ALL` — drops all Linux capabilities
-- Minimal capabilities added back: `CHOWN`, `SETUID`, `SETGID` (needed for npm)
-- `--disable-proto=delete` — hardens JavaScript prototype chain
+- **Digest-pinned base image (`@sha256:...`)** — prevents upstream tag-mutability attacks (resolve the current digest with `docker buildx imagetools inspect <image>:<tag>`).
+- `no-new-privileges:true` — prevents privilege escalation.
+- `--cap-drop=ALL` — drops all Linux capabilities.
+- Minimal capabilities added back: `CHOWN`, `SETUID`, `SETGID` (needed for npm).
+- `--disable-proto=delete` — hardens JavaScript prototype chain.
 
 ### What This Prevents
 
 When a malicious package executes during `npm install`:
 - **Without container**: Access to all files, SSH keys, env vars, other projects
 - **With container**: Confined to container filesystem, no host access
+
+## Ephemeral CI Runner Patterns
+
+Never persist long-lived self-hosted runners across untrusted pull requests. A compromised PR install or lifecycle script can plant backdoors in `~/.bashrc`, runner hooks, or global caches that execute on subsequent release jobs.
+
+- **GitHub Actions:** Use **GitHub-hosted ephemeral runners** (`ubuntu-latest`) or **Actions Runner Controller (ARC)** configured in ephemeral single-job mode (each pod is destroyed after one job).
+- **Azure DevOps:** Use **Microsoft-hosted agents** or **Azure Managed DevOps Pools** configured for **stateless single-use VMs** (fresh VM per job, destroyed immediately on completion).
+- **CI Container Jobs:** Pin `container:` images in GitHub Actions and Azure Pipelines to immutable `@sha256:...` digests.
+
+## Linux Credential & Cache File Permissions
+
+Lock down local and runner credential files so other local users or unprivileged processes cannot read registry tokens, and **never commit plaintext PATs** in repository-tracked `.npmrc`, `NuGet.config`, or `.pypirc` files:
+
+```bash
+# Enforce owner-only read/write (0600) on credential files
+for cred_file in \
+  "$HOME/.npmrc" \
+  "$HOME/.netrc" \
+  "$HOME/.pypirc" \
+  "$HOME/.nuget/NuGet/NuGet.Config"; do
+  if [ -f "$cred_file" ]; then
+    chmod 600 "$cred_file"
+  fi
+done
+```
+
+## Post-Build Agent Cache Purging
+
+On shared or self-hosted runners where ephemeral VMs are not yet enforced, purge global package caches in an `always()` post-build cleanup step to prevent cross-job cache poisoning and credential leakage:
+
+```bash
+# Run in an always() post-build cleanup step on shared runners
+rm -rf \
+  "$HOME/.npm" \
+  "$HOME/.pnpm-store" \
+  "$HOME/.nuget/packages" \
+  "$HOME/.cache/uv" \
+  "$HOME/.cargo/registry"
+```
 
 ## Secrets Management
 

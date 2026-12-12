@@ -1,0 +1,78 @@
+# azure-pipelines-dependabot.yml — Dependabot on Azure DevOps
+# Uses the community/non-official Marketplace extension:
+#   tinglesoftware/dependabot-azure-devops (dependabot@2)
+# Requirement: Must run on Linux or macOS agents (Windows agents are unsupported).
+# Customize values marked with [CONFIGURE].
+
+trigger: none
+pr: none
+
+schedules:
+  - cron: "0 7 * * 1" # Weekly on Monday at 07:00 UTC [CONFIGURE]
+    displayName: Weekly Dependabot update check
+    branches:
+      include:
+        - main
+    always: true
+
+# ==============================================================================
+# FIX FOR 404 ERRORS ("Protect access to repositories in YAML pipelines"):
+# When org/project-level "Protect access to repositories in YAML pipelines" is
+# enabled, NEVER disable that org-level protection! Instead:
+#   1. Explicitly declare every target repository under `resources.repositories`.
+#   2. In Azure DevOps Project Settings -> Repositories -> <repo> -> Security
+#      (or Pipelines -> Authorize pipeline), grant this pipeline permission to
+#      access the declared repositories.
+# ==============================================================================
+resources:
+  repositories:
+    - repository: app-service # [CONFIGURE] Alias for target repository
+      type: git
+      name: YOUR_PROJECT/YOUR_REPO # [CONFIGURE] Project/RepoName
+      ref: refs/heads/main
+
+pool:
+  vmImage: ubuntu-latest
+
+jobs:
+  - job: Dependabot
+    displayName: Run Dependabot updates
+    steps:
+      - checkout: self
+        persistCredentials: false
+
+      # [CONFIGURE] Ensure the Build Service account has "Contribute" and
+      # "Create branch" permissions on target repositories, and has been
+      # authorized under Pipeline permissions for each resource above.
+      - task: dependabot@2
+        displayName: Run Dependabot (tinglesoftware/dependabot-azure-devops)
+        inputs:
+          useConfigFile: true
+          # [CONFIGURE] Optional: target a specific directory or config file
+          # azureDevOpsAccessToken is automatically sourced from System.AccessToken
+          # when "Limit job authorization scope to current project" is configured appropriately.
+
+# ==============================================================================
+# Companion File: .azuredevops/dependabot.yml
+# Save the YAML below (uncommented) to .azuredevops/dependabot.yml.
+# ==============================================================================
+# version: 2
+# updates:
+#   - package-ecosystem: "npm" # [CONFIGURE] npm, nuget, pip, cargo, gradle, etc.
+#     directory: "/"
+#     schedule:
+#       interval: "weekly"
+#       day: "monday"
+#     cooldown:
+#       default-days: 7
+#     open-pull-requests-limit: 5
+#     groups:
+#       minor-and-patch:
+#         applies-to: version-updates
+#         update-types:
+#           - "minor"
+#           - "patch"
+#     commit-message:
+#       prefix: "chore(deps)"
+#     labels:
+#       - "dependencies"
