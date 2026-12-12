@@ -13,7 +13,7 @@ Create `.devcontainer/devcontainer.json`:
 ```json
 {
   "name": "Node.js Dev Container",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
   "features": {
     "ghcr.io/devcontainers/features/1password:1": {}
   },
@@ -31,7 +31,7 @@ Create `.devcontainer/devcontainer.json`:
 ```jsonc
 {
   "name": "Node.js Hardened Dev Container",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
   "runArgs": [
     "--security-opt=no-new-privileges:true",
     "--cap-drop=ALL",

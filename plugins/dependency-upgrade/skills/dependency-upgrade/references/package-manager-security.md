@@ -172,6 +172,24 @@ minimumReleaseAgeExclude:
 
 ## Yarn
 
+### Disable Lifecycle Scripts
+
+```yaml
+# .yarnrc.yml
+enableScripts: false
+```
+
+Allow specific packages that require build scripts in `package.json`:
+
+```json
+{
+  "dependenciesMeta": {
+    "esbuild": { "built": true },
+    "sharp": { "built": true }
+  }
+}
+```
+
 ### Deterministic Installs
 
 ```bash
@@ -179,7 +197,7 @@ minimumReleaseAgeExclude:
 yarn install --immutable --immutable-cache
 ```
 
-### Cooldown (Yarn 4.10+)
+### Cooldown (Yarn 4.10+ / 4.12+)
 
 ```yaml
 # .yarnrc.yml
@@ -215,8 +233,8 @@ Deno uses `deno.lock`. Ensure it's committed to version control.
 
 | Feature | npm | Bun | pnpm | Yarn | Deno |
 |---------|-----|-----|------|------|------|
-| Disable scripts | `ignore-scripts=true` | Default off | Default off (10.0+) | N/A | N/A |
-| Script allowlist | `@lavamoat/allow-scripts` | `trustedDependencies` | `allowBuilds` | N/A | N/A |
+| Disable scripts | `ignore-scripts=true` | Default off | Default off (10.0+) | `enableScripts: false` | N/A |
+| Script allowlist | `@lavamoat/allow-scripts` | `trustedDependencies` | `allowBuilds` | `dependenciesMeta` (`built: true`) | N/A |
 | Frozen install | `npm ci` | `--frozen-lockfile` | `--frozen-lockfile` | `--immutable` | `--frozen` |
 | Cooldown | `min-release-age` | `minimumReleaseAge` (sec) | `minimumReleaseAge` (min) | `npmMinimalAgeGate` | N/A |
 | Lockfile format | `package-lock.json` | `bun.lock` / `bun.lockb` | `pnpm-lock.yaml` | `yarn.lock` | `deno.lock` |

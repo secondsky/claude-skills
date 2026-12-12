@@ -75,7 +75,7 @@ The `minimumReleaseAge` value is in **minutes**:
 - 14 days = 20160
 - 21 days = 30240
 
-### Yarn (4.10+)
+### Yarn (4.10+ / 4.12+)
 
 ```yaml
 # .yarnrc.yml
@@ -88,7 +88,7 @@ npmPreapprovedPackages:
   - "typescript"
 ```
 
-The `npmMinimalAgeGate` accepts human-readable durations: `"3d"`, `"7d"`, `"14d"`, `"21d"`.
+Yarn 4.12+ accepts human-readable durations (`"3d"`, `"7d"`, `"1w"`, `"14d"`, `"21d"`) and defaults to `"1d"`. Minutes as an integer (e.g., `10080` for 7 days) also work for Yarn 4.10+. Bypass for a single command with `--no-time-gate` on `yarn add` / `yarn up`.
 
 ## CI/CD Tool Configuration
 
@@ -112,7 +112,7 @@ updates:
 
 ```json
 {
-  "extends": ["config:base"],
+  "extends": ["config:recommended"],
   "minimumReleaseAge": "7 days",
   "packageRules": [
     {
@@ -156,7 +156,13 @@ Some packages should bypass the cooldown because they are closely tied to the to
 
 ### Configuring Exclusions
 
-**npm**: No built-in exclusion mechanism. Use `--before` flag manually for excluded packages.
+**npm** (`.npmrc`, npm CLI 11.10+):
+```ini
+min-release-age=7
+min-release-age-exclude[]=@types/react
+min-release-age-exclude[]=typescript
+min-release-age-exclude[]=esbuild
+```
 
 **Bun**:
 ```toml

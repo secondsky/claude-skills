@@ -4,7 +4,7 @@
 > [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) by
 > `scripts/generate-marketplace.sh` (invoked via `scripts/sync-plugins.sh`).
 
-**122 plugins** · marketplace version **3.12.0** · generated 2026-11-21
+**122 plugins** · marketplace version **3.13.0** · generated 2026-12-12
 
 ## Installing
 
@@ -180,7 +180,7 @@ Multi-skill plugins (for example `bun` or `nuxt-v4`) install all of their skills
 | [`clefcut-cloudflare-video`](plugins/clefcut-cloudflare-video) | Cut long videos into clips for YouTube, YouTube Shorts, TikTok, Instagram Reels, X (Twitter), and similar creator platforms. Free local scene, silence, and OCR analysis; Cloudflare CLEF rating; verified ffmpeg cuts. Use when repurposing long video. |
 | [`code-review`](plugins/code-review) | Code review practices with technical rigor and verification gates. Use for receiving feedback, requesting code-reviewer subagent reviews, or preventing false completion claims in pull requests. |
 | [`delegate-my-work`](plugins/delegate-my-work) | Interview employees to find recurring work, map accessible AI and automation tools, and spec each loop with preferred and fallback routes. |
-| [`dependency-upgrade`](plugins/dependency-upgrade) | Secure dependency upgrades with supply chain protection, cooldowns, staged rollout, and Socket CLI integration. Use when upgrading deps, configuring security policies, or preventing supply chain attacks. |
+| [`dependency-upgrade`](plugins/dependency-upgrade) | Audit and upgrade dependencies with update tables, cooldowns, and supply chain protection. Use when checking outdated packages or upgrading deps. |
 | [`feature-dev`](plugins/feature-dev) | Automate 7-phase feature development with specialized agents (code-explorer, code-architect, code-reviewer). Use for multi-file features, architectural decisions, or encountering ambiguous requirements, integration patterns, design approach errors. |
 | [`frontend-design`](plugins/frontend-design) | Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the user asks to build web components, pages, or applications. Generates creative, polished code that avoids generic AI aesthetics. |
 | [`github-project-automation`](plugins/github-project-automation) | GitHub repository automation (CI/CD, issue templates, Dependabot, CodeQL). Use for project setup, Actions workflows, security scanning, or encountering YAML syntax, workflow configuration, template structure errors. |

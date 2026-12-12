@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.13.0] - 2026-12-12
+
+### Changed
+
+- **`dependency-upgrade` skill overhaul.** Added a read-only-first check-and-upgrade workflow (auto-detects Bun, npm, pnpm, or Yarn, defaulting to Bun; presents App/Runtime and Dev updates in Markdown tables with `🟢`/`🟡`/`🔴`/`🛡️` status icons; summarizes audit findings by severity; asks for user confirmation before making edits). Extracted the long setup questionnaire into `references/interactive-setup.md` and the full upgrade checklist into `references/staged-upgrades.md` to bring `SKILL.md` from 583 lines down to 220 lines. Added dynamic handoff to the sibling `typescript-migration` skill for major TypeScript migrations (`5.x → 6 → 7`).
+- **Bug fixes and freshness refresh in `dependency-upgrade`.** Removed broken `scripts/generate-dependency-upgrades.sh` (contained only `404: Not Found`), fixed corrupted `[email protected]` purl example and deprecated `create-react-app` reference in `references/socket-cli-guide.md`, standardized on `SOCKET_CLI_API_TOKEN`, aligned Yarn `npmMinimalAgeGate` (`"7d"`) and added `enableScripts: false`, fixed npm `allow-git` version note (`11.10.0+`) and documented `min-release-age-exclude`, replaced retired Renovate `config:base` with `config:recommended`, and updated compatibility matrix and templates for Next.js 16, TypeScript 5.8–7.0, Node.js 24 LTS, `INP`, and current pinned GitHub Actions.
+- **Version bump 3.12.0 → 3.13.0** — all 122 plugins, both marketplaces, `package.json`, `MARKETPLACE.md`, and regenerated Codex manifests.
+
 ## [3.12.0] - 2026-11-21
 
 ### Removed

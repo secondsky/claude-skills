@@ -1,11 +1,15 @@
-# .yarnrc.yml — Security-Hardened Configuration for Yarn 4.10+
+# .yarnrc.yml — Security-Hardened Configuration for Yarn 4.10+ / 4.12+
 # Copy to project root as .yarnrc.yml
 # Customize values marked with [CONFIGURE]
 
+# === POST-INSTALL SCRIPTS ===
+# Block lifecycle scripts by default; allow specific packages via dependenciesMeta in package.json
+enableScripts: false
+
 # === COOLDOWN PERIOD ===
 # Only consider npm package versions published at least 7 days ago
-# Value is in minutes (10080 = 7 days, 43200 = 30 days)
-npmMinimalAgeGate: 10080
+# Yarn 4.12+ accepts duration strings ("3d", "7d", "1w", "14d"); Yarn 4.10+ also accepts minutes (10080)
+npmMinimalAgeGate: "7d"
 
 # Packages that bypass the age gate (descriptors or glob patterns)
 # [CONFIGURE] Add packages that need same-day updates

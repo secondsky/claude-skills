@@ -14,11 +14,11 @@ npm install -g socket
 # Interactive login (stores token locally)
 socket login
 
-# Or set API token via environment variable
-export SOCKET_SECURITY_API_TOKEN=your-token-here
+# Or set API token via environment variable (legacy SOCKET_SECURITY_API_TOKEN also works)
+export SOCKET_CLI_API_TOKEN=your-token-here
 
 # Or per-command
-SOCKET_SECURITY_API_TOKEN=xyz socket scan create --report
+SOCKET_CLI_API_TOKEN=xyz socket scan create --report
 ```
 
 Generate API tokens at: https://socket.dev/settings/api-keys
@@ -71,7 +71,7 @@ socket package score npm eslint
 socket package score npm eslint --markdown
 
 # Specify exact version via purl
-socket package score 'pkg:npm/[email protected]'
+socket package score 'pkg:npm/eslint@9.0.0'
 ```
 
 The deep score reflects the minimum score across all transitive dependencies. A package with a high shallow score can have a low deep score if one of its dependencies is risky.
@@ -272,7 +272,7 @@ socket npm install express
 socket npm install -g typescript
 
 # Run commands safely
-socket npx create-react-app my-app
+socket npx create-vite@latest my-app
 ```
 
 These wrappers intercept the actual npm/npx resolution, check all resolved packages against Socket's database, and prompt before installing flagged packages.
