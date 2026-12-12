@@ -6,8 +6,8 @@ Common version compatibility requirements for major frameworks and libraries.
 
 | React | react-dom | react-router | @testing-library/react | Next.js |
 |-------|-----------|--------------|----------------------|---------|
-| 18.x  | ^18.0.0   | ^6.0.0       | ^14.0.0              | 13.x-14.x |
-| 19.x  | ^19.0.0   | ^7.0.0       | ^16.0.0              | 15.x |
+| 18.x  | ^18.0.0   | ^6.0.0       | ^14.0.0              | 13.x-15.x |
+| 19.x  | ^19.0.0   | ^7.0.0       | ^16.0.0              | 15.x-16.x |
 
 ### React 18 → 19 Migration
 
@@ -39,9 +39,23 @@ React Router v7 is the successor to Remix and React Router v6. Key changes:
 |---------|-------|---------|------------|
 | 13.x    | 18.x  | >=16.8  | >=4.5      |
 | 14.x    | 18.x  | >=18.17 | >=4.5      |
-| 15.x    | 18.x-19.x | >=20.9  | >=4.5  |
+| 15.x    | 18.x-19.x | >=20.9  | >=4.5      |
+| 16.x    | 19.x  | >=20.9  | >=5.1      |
 
-> **Node.js EOL note:** Node 16 reached EOL 2023-09 and Node 18 reached EOL 2025-04. The `>=16.8`/`>=18.17` floors above reflect each Next.js major's *minimum* at release; for *current* projects use Node 20+ (the row above for Next 15 already mandates `>=20.9`). Do not start new work on Node 16 or 18.
+> **Node.js EOL note:** Node 16 (EOL 2023-09), Node 18 (EOL 2025-04), and Node 20 (EOL 2026-04) are end-of-life. The floors above reflect each Next.js major's *minimum* at release; for active projects use **Node 22 LTS or Node 24 LTS**.
+
+### Next.js 15 → 16 Migration
+
+```bash
+bunx @next/codemod@latest upgrade
+# or
+bun add next@16 react@19 react-dom@19
+```
+
+Key changes:
+- React 19 + Node.js >=20.9 + TypeScript >=5.1 required
+- Stable React Compiler support (`reactCompiler: true` in `next.config.ts`)
+- Run `bunx @next/codemod@latest upgrade` before manual fixes
 
 ### Next.js 14 → 15 Migration
 
@@ -59,23 +73,29 @@ Key breaking changes:
 
 | TypeScript | Node.js target | Key feature |
 |-----------|---------------|-------------|
-| 5.3       | ES2022+       | `using` keyword, `Symbol.dispose` |
-| 5.4       | ES2022+       | NoInfer utility type |
 | 5.5       | ES2022+       | Inferred type predicates |
 | 5.6       | ES2022+       | Iterator helpers |
 | 5.7       | ES2024+       | `--target es2024`, path renaming |
+| 5.8       | ES2024+       | Granular checks for return expressions, `--erasableSyntaxOnly` |
+| 5.9       | ES2024+       | Stricter `ArrayBuffer`/`TypedArray` DOM lib types, deferred module evaluation |
+| 6.0       | ES2025+       | Last JS-based release; surfaces deprecations before TS 7 |
+| 7.0       | ES2025+       | Native Go port (`tsgo`); removes TS 6 deprecations |
 
-### TypeScript Upgrade
+### TypeScript Upgrade & Major Migrations
 
-```bash
-bun add -D typescript@latest
-```
+Minor 5.x upgrades are usually low-friction (`bun add -D typescript@5.x && bunx tsc --noEmit`).
 
-TypeScript upgrades are typically backward compatible. Run type-check after upgrade:
+For **major TypeScript migrations (`5.x → 6`, `6 → 7`, or `5.x → 7`)**, hand off to the sibling **`typescript-migration`** skill in this repo:
+- **If `typescript-migration` is installed**, invoke it dynamically for full `tsconfig` migration playbooks, `ts5to6`, and TS 7 compatibility audits (Volar, `typescript-eslint`, `ts-morph`, transformers).
+- **If not installed**, recommend installing it first:
+  ```bash
+  # Claude Code / ZCode
+  /plugin install typescript-migration@claude-skills
 
-```bash
-bunx tsc --noEmit
-```
+  # Cross-harness (Cursor, Codex, opencode, Gemini CLI)
+  npx skills add secondsky/claude-skills --skill typescript-migration
+  ```
+- **Golden rule**: Never skip TypeScript 6 — always migrate `5.x → 6 → 7`.
 
 ## Tailwind CSS
 
@@ -99,11 +119,11 @@ Key changes:
 
 ## Node.js Version Compatibility
 
-| Node.js | npm version | npm ci support |
-|---------|------------|----------------|
-| 18 LTS | 9.x        | Yes            |
-| 20 LTS | 10.x       | Yes            |
-| 22 LTS | 10.x       | Yes            |
+| Node.js | npm version | Status |
+|---------|------------|--------|
+| 20 LTS | 10.x       | EOL (2026-04) — migrate to 22 or 24 |
+| 22 LTS | 10.x       | Maintenance LTS |
+| 24 LTS | 11.x       | Active LTS (recommended) |
 
 See [Node.js Release Schedule](https://nodejs.org/en/about/releases) for LTS dates.
 

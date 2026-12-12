@@ -140,7 +140,7 @@ bunx @lhci/cli autorun
 
 # Check Core Web Vitals
 # - LCP: Largest Contentful Paint
-# - FID: First Input Delay
+# - INP: Interaction to Next Paint
 # - CLS: Cumulative Layout Shift
 ```
 
@@ -162,11 +162,15 @@ bunx @lhci/cli autorun
 # .github/workflows/upgrade-validation.yml
 name: Upgrade Validation
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bunx tsc --noEmit

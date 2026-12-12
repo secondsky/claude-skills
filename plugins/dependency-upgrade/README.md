@@ -1,39 +1,40 @@
 # dependency-upgrade
 
 **Status**: Production Ready
-**Last Updated**: 2026-04-01
+**Last Updated**: 2026-12-12
 
-Secure dependency upgrades with supply chain protection, cooldown periods, post-install script hardening, lockfile validation, and staged rollout across npm, Bun, pnpm, and Yarn.
+Audit and upgrade dependencies with read-only update tables, supply chain cooldowns, post-install script hardening, lockfile validation, and staged rollout across Bun, npm, pnpm, Yarn, and Deno.
 
 ## What This Skill Does
 
-Provides a comprehensive workflow for safely upgrading dependencies while preventing supply chain attacks. Covers:
+Provides a complete workflow for checking, auditing, and safely upgrading dependencies while preventing supply chain attacks. Covers:
 
+- **Read-only update & audit reports** — Auto-detects the package manager (defaulting to Bun), splits updates into App/Runtime vs Dev tables with patch/minor/major/security icons, summarizes advisories by severity, and confirms scope before editing
 - **Cooldown periods** — 7-day (configurable) delay before installing newly published packages
 - **Post-install script hardening** — Block the #1 supply chain attack vector across all PMs
 - **Lockfile validation** — Detect lockfile injection attacks with `lockfile-lint`
-- **Pre-install auditing** — Audit packages before installing with `npq` or Socket Firewall
-- **Staged upgrades** — Incremental, one-at-a-time upgrades with full testing
-- **Automated updates** — Dependabot, Renovate, and Snyk with cooldown configurations
-- **Dev environment hardening** — Dev containers and secrets management
+- **Pre-install auditing** — Audit packages before installing with `npq`, Socket Firewall, or Socket CLI
+- **Staged upgrades** — Incremental, one-at-a-time major upgrades with full testing
+- **Automated updates** — Dependabot, Renovate, Snyk, and Socket Fix with cooldown configurations
+- **Dev environment hardening** — Hardened Node 24 dev containers and secrets management
 - **Publisher security** — 2FA, provenance attestation, OIDC trusted publishing
 
 ## Auto-Trigger Keywords
 
-**Primary**: dependency-upgrade, dependency-management, supply-chain-security, package-upgrade
+**Primary**: dependency-upgrade, dependency-management, outdated-packages, supply-chain-security, package-upgrade
 
-**Secondary**: cooldown, min-release-age, ignore-scripts, lockfile-lint, npm-ci, frozen-lockfile, postinstall, npq, socket-firewall, dependabot, renovate, provenance, trust-policy
+**Secondary**: bun-outdated, bun-audit, npm-outdated, npm-audit, cooldown, min-release-age, ignore-scripts, lockfile-lint, npm-ci, frozen-lockfile, postinstall, npq, socket-cli, dependabot, renovate, provenance, trust-policy
 
 **Error-based**: `npm ERR! code EINTEGRITY`, `npm audit vulnerability`, `ERESOLVE unable to resolve dependency tree`, `peer dep missing`, `lockfile injection`
 
 ## When to Use
 
-- Upgrading major framework or library versions
+- Checking for outdated dependencies and security advisories
+- Upgrading patch, minor, or major framework or library versions
 - Setting up secure package manager configuration
 - Configuring supply chain attack prevention
 - Resolving dependency conflicts
 - Automating dependency updates with CI tools
-- Auditing for vulnerabilities
 
 ## When Not to Use
 
@@ -58,6 +59,7 @@ npm, Bun, pnpm, Yarn, Deno — with PM-specific configuration templates for each
 ## Quick Usage
 
 ```
+"Check for outdated dependencies and security vulnerabilities in this repo"
 "Set up secure dependency management for my project using Bun"
 "Configure a 7-day cooldown period for npm installs"
 "Help me upgrade React from 18 to 19 safely"

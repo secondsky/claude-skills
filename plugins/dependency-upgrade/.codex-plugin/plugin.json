@@ -1,7 +1,7 @@
 {
   "name": "dependency-upgrade",
-  "version": "3.12.0",
-  "description": "Secure dependency upgrades with supply chain protection, cooldowns, staged rollout, and Socket CLI integration. Use when upgrading deps, configuring security policies, or preventing supply chain attacks.",
+  "version": "3.13.0",
+  "description": "Audit and upgrade dependencies with update tables, cooldowns, and supply chain protection. Use when checking outdated packages or upgrading deps.",
   "author": {
     "name": "Claude Skills Maintainers",
     "email": "maintainers@example.com"
@@ -13,14 +13,13 @@
     "dependency",
     "upgrade",
     "tooling",
-    "workflow",
-    "cli"
+    "workflow"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Dependency Upgrade",
-    "shortDescription": "Secure dependency upgrades with supply chain protection, cooldowns, staged",
-    "longDescription": "Secure dependency upgrades with supply chain protection, cooldowns, staged rollout, and Socket CLI integration. Use when upgrading deps, configuring security policies, or preventing supply chain attacks.",
+    "shortDescription": "Audit and upgrade dependencies with update tables, cooldowns, and supply chain",
+    "longDescription": "Audit and upgrade dependencies with update tables, cooldowns, and supply chain protection. Use when checking outdated packages or upgrading deps.",
     "developerName": "Claude Skills Maintainers",
     "category": "Developer Tools",
     "capabilities": [

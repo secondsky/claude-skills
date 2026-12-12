@@ -24,7 +24,7 @@ bun outdated
 Upgrade in dependency order — foundations first:
 
 ```text
-1. TypeScript / build tools
+1. TypeScript / build tools (for major TS 5.x → 6 → 7 migrations, hand off to the `typescript-migration` skill)
 2. Core framework (React, Next.js, etc.)
 3. Routing
 4. State management
@@ -216,4 +216,41 @@ else
   git branch -D upgrade-branch
   bun install  # Restore from lockfile
 fi
+```
+
+## Full Upgrade Checklist
+
+```markdown
+Pre-Upgrade:
+- [ ] Run read-only outdated + audit check and review versions
+- [ ] Read changelogs for breaking changes
+- [ ] Create feature branch
+- [ ] Tag current state (git tag pre-upgrade)
+- [ ] Run full test suite (baseline)
+- [ ] Verify cooldown period is configured
+
+Security Pre-Checks:
+- [ ] Post-install scripts are disabled
+- [ ] Lockfile validation is active (where supported)
+- [ ] Install auditing tools configured (if applicable)
+- [ ] CI uses frozen-lockfile install
+- [ ] Run `socket scan create --report` for baseline (if Socket available)
+
+During Upgrade:
+- [ ] Upgrade one major dependency at a time
+- [ ] Check target package: `socket package score npm <pkg>` (if Socket available)
+- [ ] Respect cooldown period (don't force brand-new releases without review)
+- [ ] Update peer dependencies
+- [ ] Fix TypeScript errors
+- [ ] Run test suite after each upgrade
+- [ ] Check bundle size impact
+
+Post-Upgrade:
+- [ ] Re-run audit (`bun audit` / `npm audit` / `pnpm audit` / `yarn npm audit`)
+- [ ] Post-upgrade scan: `socket scan diff` to verify no new alerts (if Socket available)
+- [ ] Consider `socket fix --minimum-release-age 7d` for any new CVEs
+- [ ] Full regression testing
+- [ ] Performance testing
+- [ ] Update documentation
+- [ ] Deploy to staging, monitor, then deploy to production
 ```

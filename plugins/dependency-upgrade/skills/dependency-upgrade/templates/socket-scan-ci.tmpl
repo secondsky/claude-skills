@@ -2,7 +2,7 @@
 # Blocks PRs that violate your organization's security policy
 # Runs on every push and pull request
 #
-# Requires: SOCKET_SECURITY_API_KEY secret in GitHub repo/org settings
+# Requires: SOCKET_CLI_API_TOKEN secret in GitHub repo/org settings
 # Docs: https://docs.socket.dev/docs/socket-ci
 
 name: socket-security
@@ -11,6 +11,9 @@ on:
     branches: ['**']
   pull_request:
     types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
 
 concurrency:
   group: socket-scan-${{ github.ref }}-${{ github.sha }}
@@ -21,17 +24,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Install Socket CLI
         run: npm install -g socket
 
       - name: Run Socket CI Gate
         env:
-          SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
+          SOCKET_CLI_API_TOKEN: ${{ secrets.SOCKET_CLI_API_TOKEN }}
         run: socket ci

@@ -6,13 +6,18 @@
 # Block all lifecycle scripts (postinstall, preinstall, etc.)
 ignore-scripts=true
 
-# Block git-based dependencies from re-enabling scripts (npm CLI 11.9.0+)
+# Block git-based dependencies from re-enabling scripts (npm CLI 11.10.0+)
 allow-git=none
 
 # === COOLDOWN PERIOD ===
-# Only install package versions published at least 7 days ago
+# Only install package versions published at least 7 days ago (npm CLI 11.10.0+)
 # Adjust value (in days): 3 (aggressive), 7 (recommended), 14 (conservative)
 min-release-age=7
+
+# Optional: exempt specific packages or scopes from the cooldown
+# min-release-age-exclude[]=@types/react
+# min-release-age-exclude[]=typescript
+# min-release-age-exclude[]=esbuild
 
 # === REGISTRY ===
 # Use official npm registry
