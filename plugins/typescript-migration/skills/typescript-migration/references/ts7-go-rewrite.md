@@ -1,6 +1,6 @@
 # TypeScript 7.0 (Native Go Port / "Corsa") — Authoritative Reference
 
-> Sourced from Microsoft's official TypeScript 7.0 release announcement (2026-07-08). TS 7.0 is the first native-Go release of the TypeScript compiler. Released stable on July 8, 2026.
+> Sourced from Microsoft's official TypeScript 7.0 release announcement (2026-07-08). TS 7.0 is the first native-Go release of the TypeScript compiler. Released stable on July 8, 2026. **This file is 7.0-specific** — for the 7.1 release (new API, content mappers, `es2026`) see `ts7-1-release.md`. Items marked "verified" were re-exercised on `typescript@7.0.2` / `7.1.2` on 2026-12-18.
 
 ## 1. What TS 7 Actually Is
 
@@ -25,19 +25,21 @@ npm install -D typescript@next
 ```
 (The legacy `@typescript/native-preview` package was the preview nightly during development. Going forward, nightlies are under the standard `typescript` package with the `next` tag.)
 
-**Side-by-side with TS 6 (official compat pattern)** — for projects whose tooling needs the TS Compiler API (typescript-eslint, ts-morph, etc.):
+**Side-by-side with TS 6 (official compat pattern)** — for projects whose tooling needs the old TS Compiler API (typescript-eslint, ts-morph, etc.):
 ```json
 {
   "devDependencies": {
-    "@typescript/native": "npm:typescript@^7.0.2",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }
 ```
-- `npx tsc` runs TS 7 (via the `@typescript/native` alias).
+- `npx tsc` runs TS 7 (via the `@typescript/native` alias). (The 7.0 post shows `^7.0.2`; use the current 7.x.)
 - Tools that import `typescript` transparently get TS 6's API via `@typescript/typescript6`.
 - A `tsc6` executable is also available if you need to invoke TS 6 directly.
-- This is Microsoft's **official** bridge until TS 7.1 ships a new programmatic API.
+- Verified on npm, bun, and pnpm with 7.1.2: `npx tsc` → 7.1.2, `npx tsc6` → 6.0.3.
+- **The alias name matters.** `@typescript/typescript6` pulls in a helper package, `@typescript/old`, that ships its own `tsc`. With npm 11.19, `tsc` went to whichever package name sorts first alphabetically (eight names tested): `@typescript/native` sorts ahead of `@typescript/old` and keeps TS 7; names that sort after it, such as `@typescript/ts7` or `ts7`, make `npx tsc` run TS 6.0.x — as does installing both packages without aliases. bun and pnpm are not affected. Check with `npx tsc --version`.
+- This is Microsoft's **official** bridge for tools built on the old Compiler API. TS 7.1 ships a new, different API — it is not a drop-in, so the bridge stays until each tool ships a ported release (`ts7-1-release.md` §7.8).
 
 ## 3. What's New in TS 7
 
@@ -90,8 +92,8 @@ With `--checkers 8`:
 
 **Defaults adopted from 6.0:**
 - `strict` is `true` by default.
-- `module` defaults to `esnext`.
-- `target` defaults to the current stable ECMAScript version immediately preceding `esnext` (currently `es2025`).
+- `module` defaults to `esnext`. That describes the output: with `module` left unset, import attributes and `import source` still fail on 7.1.2 (`TS2823`, `TS18113`) until `module` is set explicitly — see `ts7-1-release.md` §5–§6.
+- `target` defaults to the current stable ECMAScript version immediately preceding `esnext` (currently `es2025` in 7.0; 7.1 moved the default to `es2026` — see `ts7-1-release.md` §2.2).
 - `noUncheckedSideEffectImports` is `true` by default.
 - `libReplacement` is `false` by default.
 - **`stableTypeOrdering` is `true` by default and CANNOT be turned off.** (In TS 6 this was an opt-in diagnostic flag with up to 25% slowdown; in TS 7 it's always on and free.)
@@ -114,7 +116,7 @@ With `--checkers 8`:
 
 **NEW breaking changes not present in TS 6:**
 
-1. **`preserveConstEnums` removed** — the Go compiler always emits const enum declarations (equivalent to old `preserveConstEnums: true`). Behavioral change if you relied on const enum *inlining* across module boundaries. Test runtime JS output carefully.
+1. **`preserveConstEnums` still works** (verified on 7.0.2 and 7.1.2). Const enums are inlined and their object erased by default — as in TS 5/6, including across file boundaries. Set `preserveConstEnums: true` to keep the enum object in the output. With `isolatedModules` or `verbatimModuleSyntax` on, the enum object is emitted as well (verified on 7.1.2). (The claim that TS 7 "removed" the option is false — see `unverified-claims.md` Claim 12.)
 
 2. **Template literal types now preserve Unicode code points.** Previously TS followed JS UTF-16 indexing and split surrogate pairs:
    ```typescript
@@ -138,13 +140,13 @@ With `--checkers 8`:
 
 ## 5. What Does NOT Ship in TS 7.0
 
-- **No programmatic Compiler API.** TS 7.0 does not expose `ts.createProgram`, `ts.createSourceFile`, `ts.forEachChild`, etc. Tools built on this API (ts-morph, ts-node in type-checking mode, ts-jest, ts-loader in full-check mode, ts-patch, ttypescript, typia, Angular's legacy transformer pipeline, Volar for Vue/Svelte/Astro/MDX) cannot use TS 7 directly. **TS 7.1 will ship a new (and different) API.** Microsoft's bridge until then is the `@typescript/typescript6` compat package (see Installation §2).
+- **No programmatic Compiler API in 7.0.** TS 7.0 does not expose `ts.createProgram`, `ts.createSourceFile`, `ts.forEachChild`, etc. Tools built on this API (ts-morph, ts-node in type-checking mode, ts-jest, ts-loader in full-check mode, ts-patch, ttypescript, typia, Angular's legacy transformer pipeline, Volar for Vue/Svelte/Astro/MDX) cannot use TS 7.0 directly. **TS 7.1 (2026-12-17) ships a new (and different) API** — entry points such as `typescript/sync`, documented in `ts7-1-release.md` §7. It is not a drop-in: each tool needs a ported release. Until then Microsoft's bridge is the `@typescript/typescript6` compat package (see Installation §2).
 
-- **`--declarationMap`**: not implemented in TS 7.0 RC; verify status in the CHANGES.md tracker before relying on it. The blog does not confirm it shipped in 7.0 stable.
+- **`--declarationMap`**: works on 7.0.2 and 7.1.2 (verified 2026-12-18 — `tsc --declaration --declarationMap` writes `.d.ts.map` files). It needs `declaration` or `composite` (otherwise `TS5069`).
 
-- **Volar-based workflows (Vue, Svelte, Astro, MDX) cannot yet leverage TS 7** — these tools embed TypeScript via the programmatic API. Microsoft is "actively working with the maintainers of these projects." Official recommendation: **stay on TS 6.0 for these workflows.** VS Code escape hatch: run "Disable TypeScript 7 Language Server" command.
+- **Volar-based workflows (Vue, Svelte, Astro, MDX) cannot leverage TS 7.0** — these tools embed TypeScript via the programmatic API. Microsoft is "actively working with the maintainers of these projects." Official recommendation for 7.0: **stay on TS 6.0 for these workflows.** VS Code escape hatch: run "Disable TypeScript 7 Language Server" command. **TS 7.1 changes the picture**: content mappers let plain `tsc` handle these files, but every mapper package was pre-1.0 at release (`ts7-1-release.md` §8).
 
-- **Angular template type-checking**: specialized template type-checking cannot use TS 7 yet. Microsoft's recommended split: use TS 7 at the CLI for fast project-wide error detection via `tsc`, and TS 6.0 for editor support.
+- **Angular template type-checking**: specialized template type-checking cannot use TS 7 yet. Microsoft's recommended split: use TS 7 at the CLI for fast project-wide error detection via `tsc`, and TS 6.0 for editor support. (Unchanged by 7.1 — the 7.1 announcement does not mention Angular.)
 
 - **JetBrains IDEs**: rely on their own integration timing; check JetBrains docs.
 
@@ -152,11 +154,11 @@ With `--checkers 8`:
 
 Compatible overall — "most `tsconfig.json` files work without changes" once TS 6 deprecations are addressed.
 
-Removed: `preserveConstEnums` (always-emits now).
+Still valid: `preserveConstEnums` (default `false` — const enums are inlined unless you set it, or unless `isolatedModules` / `verbatimModuleSyntax` is on).
 
-Always-on (cannot disable): `stableTypeOrdering`.
+Always-on (cannot disable): `stableTypeOrdering` (setting `false` is silently ignored — verified).
 
-New CLI flags (not tsconfig options): `--checkers`, `--builders`, `--singleThreaded`, `--ignoreConfig` (inherited from TS 6).
+New CLI flags (not tsconfig options): `--checkers`, `--builders` (only valid together with `--build`, else `TS5093`), `--singleThreaded`, `--ignoreConfig` (inherited from TS 6). The 7.0 post calls `--checkers` and `--builders` experimental.
 
 ## 7. Editor / IDE Setup
 
@@ -164,7 +166,7 @@ New CLI flags (not tsconfig options): `--checkers`, `--builders`, `--singleThrea
 - Install the official extension: `TypeScriptTeam.native-preview` (https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview).
 - It **auto-enables** as the default language server. No `settings.json` key needed.
 - Toggle via Command Palette: "Disable TypeScript 7 Language Server" / "Enable TypeScript 7 Language Server".
-- Support will ship as part of VS Code itself in the coming weeks (per the 7.0 blog).
+- The 7.0 blog said support would ship "as part of VS Code itself" in the coming weeks. The 7.1 post still points to the extension and does not say whether that happened — not verified here; install the extension.
 
 **Visual Studio**: latest version auto-enables TS 7 based on workspace. No action needed.
 
@@ -176,12 +178,12 @@ Codes are identical between TS 6 and TS 7; **message wording differs**. When dif
 
 ## 9. Known Issues & Caveats
 
-- `.tsbuildinfo` files are **incompatible** between the JS and Go compilers. Delete stale `.tsbuildinfo` before the first TS 7 run.
+- `.tsbuildinfo` files written by the JS compiler are **not reused** by the Go compiler: 7.x silently ignores and rewrites them (verified on 7.1.2 with a TS 6.0.3 file). Deleting them before the first TS 7 run is tidy, not required. A `.tsbuildinfo` from 7.0 carries into 7.1 unchanged.
 - Varying `--checkers` count may surface order-dependent results in rare cases. Pin a fixed value across environments for consistency.
 - Varying `--builders` should not produce different results.
-- The Go compiler cannot be `import`ed as a Node.js library (no in-process API). IPC/LSP bridge planned but not in 7.0.
+- The 7.0 compiler cannot be `import`ed as a Node.js library (no in-process API). TS 7.1 adds the API entry points (`ts7-1-release.md` §7).
 - Vue/Svelte/Astro/MDX/Angular-template gaps (see §5).
-- typescript-eslint needs the `@typescript/typescript6` alias pattern until TS 7.1 ships the new API.
+- typescript-eslint needs the `@typescript/typescript6` alias pattern until typescript-eslint ships a release built on the 7.1 API (none announced as of 2026-12-18).
 
 ## 10. When to Adopt TS 7 (and When Not To)
 
@@ -192,10 +194,9 @@ Codes are identical between TS 6 and TS 7; **message wording differs**. When dif
 - Editor language-server latency is hurting the team.
 
 **Do NOT adopt yet if:**
-- Vue / Svelte / Astro / MDX / Angular-template project relying on Volar/template type-checking.
-- Toolchain depends on ts-morph, ts-patch, ttypescript, typia, or custom AST transformers.
-- Risk-averse production environment where any behavioral divergence is unacceptable — wait for 7.1 and the CHANGES.md tracker to clear.
-- `declarationMap` is critical to your library consumers (verify status first).
+- (TS 7.0) Vue / Svelte / Astro / MDX / Angular-template project relying on Volar/template type-checking. On TS 7.1 the first four can be checked through content mappers — opt-in and early-stage; see `ts7-1-release.md` §8.
+- Toolchain depends on ts-morph, ts-patch, ttypescript, typia, or custom AST transformers (no transformer API is announced for 7.x).
+- Risk-averse production environment where any behavioral divergence is unacceptable — wait for the first 7.1 patch releases and the CHANGES.md tracker to clear.
 
 ## 11. Side-by-Side Migration Path (Recommended for Most Existing Projects)
 
@@ -204,18 +205,20 @@ Codes are identical between TS 6 and TS 7; **message wording differs**. When dif
    ```json
    {
      "devDependencies": {
-       "@typescript/native": "npm:typescript@^7.0.2",
+       "@typescript/native": "npm:typescript@^7.1.2",
        "typescript": "npm:@typescript/typescript6@^6.0.2"
      }
    }
    ```
-3. Run both compilers in CI: `npx tsc --noEmit` (TS 7) and `npx tsc6 --noEmit` (TS 6).
-4. Diff diagnostic codes — they should match. Investigate any divergence.
-5. Once both pass identically, switch editor to TS 7.
-6. Remove the alias workaround once TS 7.1 ships and your tooling supports the new API.
+3. Confirm `npx tsc --version` prints `Version 7.x` — with npm, keep the alias named `@typescript/native`; most other names give `tsc` to TS 6.
+4. Run both compilers in CI: `npx tsc --noEmit` (TS 7) and `npx tsc6 --noEmit` (TS 6).
+5. Diff diagnostic codes — they should match. Investigate any divergence.
+6. Once both pass identically, switch editor to TS 7.
+7. Remove the alias workaround only after each API-dependent tool has a release that states it supports the 7.1 API.
 
 ## 12. Sources
 
+- Official TS 7.1 release (2026-12-17): https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/
 - Official TS 7.0 release: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/ (2026-07-08)
 - Official TS 7.0 RC: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0-rc/ (2026-06-18)
 - Official TS 7.0 Beta: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0-beta/ (2026-04-21)

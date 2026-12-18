@@ -4,7 +4,7 @@
 > [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) by
 > `scripts/generate-marketplace.sh` (invoked via `scripts/sync-plugins.sh`).
 
-**122 plugins** · marketplace version **3.13.0** · generated 2026-12-12
+**122 plugins** · marketplace version **3.14.0** · generated 2026-12-18
 
 ## Installing
 

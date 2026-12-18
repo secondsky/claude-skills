@@ -1,8 +1,15 @@
-// TypeScript 7.0 reference tsconfig.json
+// TypeScript 7.x reference tsconfig.json
 // - TS 7 is the native Go port. Same tsconfig shape as TS 6 — the defaults carry over.
-// - stableTypeOrdering is now always-on and cannot be disabled (was opt-in in TS 6).
-// - preserveConstEnums removed — const enums are always emitted now.
+// - "target" is set explicitly on purpose: TS 7.0 defaulted to es2025 and TS 7.1
+//   defaults to es2026, so an unpinned target silently moves on upgrade.
+// - "module" is set explicitly: import attributes (and `declare module "*" with {…}`)
+//   fail with TS2823 when `module` is left unset (verified on 7.1.2).
+// - stableTypeOrdering is always-on (setting it to false is silently ignored).
+// - preserveConstEnums is still a normal option (default false). With the
+//   isolatedModules and verbatimModuleSyntax used below, const-enum objects are
+//   emitted anyway (verified on 7.1.2).
 // See: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/
+//      https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/
 {
   "compilerOptions": {
     // === Defaults inherited from TS 6 ===
@@ -23,8 +30,9 @@
     "lib": ["dom", "es2025"],
 
     // === TS 7 notes ===
-    // "stableTypeOrdering": true,    // always-on in TS 7 — do NOT set (it's not a valid option anymore)
-    // "preserveConstEnums": true,    // REMOVED in TS 7 — const enums always emitted now
+    // "stableTypeOrdering": true,    // always-on in TS 7 — no need to set it
+    // "preserveConstEnums": true,    // still valid. Without it const enums are inlined — except that isolatedModules / verbatimModuleSyntax (both set above) already keep the enum object
+    // "contentMappers": [...]        // TS 7.1 only, and TOP-LEVEL (not here) — see references/ts7-1-release.md §8
   },
   "include": ["./src/**/*.ts", "./src/**/*.tsx"],
   "exclude": ["node_modules", "dist"]

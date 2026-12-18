@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.14.0] - 2026-12-18
+
+### Added
+
+- **TypeScript 7.1 coverage in `typescript-migration`.** New `references/ts7-1-release.md`: release facts; the 7.0 → 7.1 breaking change (`TS2344`, stricter checks on distributive type parameters) with three fixes verified on the real compiler; the default `target` moving from `es2025` to `es2026`; `--disableDynamicImportExtensionRewriting`; `--target es2026` library additions; import attributes in ambient modules; source phase imports; the new modular API (`typescript/sync`, `/async`, `/fs`, `/ast`, `/ast/is`, `/ast/factory`, `/wasm`) with a run-verified example, disposal rules, snapshots, file systems and an old-API → 7.1 porting table; content mappers (tsconfig shape, `tsc --runExternalCode`, safety rule for CI, package table, what they mean for Vue / Svelte / Astro / MDX projects); the experimental `@typescript/typescript-wasip1-wasm` package; performance; error codes; and an explicit list of what the announcement does not say. New Playbook E (7.0 → 7.1, in place), a "TS 7.1 — What Changed" quick view, a 7.1-aware decision matrix and triage path in `SKILL.md`, a 7.1 status column in `references/ecosystem-compatibility.md`, and six new wrong claims in `references/unverified-claims.md`. `scripts/detect-ts-version.sh` now tells 7.0.x from 7.1.x and warns when the `tsc` command runs a different TypeScript than `package.json` suggests; `scripts/audit-ts7-breakers.sh` labels findings as 7.0 blockers or 7.1 changes and reports registered content mappers (both scripts stay read-only). Every 7.1 compiler behavior was exercised on `typescript@7.1.2` (content-mapper setup and behavior comes from Microsoft's announcement and handbook — no mapper package was installed or run); six skill tests went from 1/6 to 6/6 passing; two adversarial reviewers (a fact-checker and a trap-setter with 15 trap questions) checked the result — every confirmed finding was fixed and re-verified in a second round; and a third reviewer compared the skill against the announcement and handbook item by item, which added the content-mapper behavior notes in §8.5.
+
+### Fixed
+
+- **Older wrong claims in `typescript-migration`, found by running the compiler.** `preserveConstEnums` was listed as removed (it still works on 7.0 and 7.1); `--declarationMap` as not implemented (it works); `.tsbuildinfo` files as "incompatible" between compilers (TS 7 silently ignores and rewrites TS 6-era files, and 7.1 accepts a 7.0 file — deleting them is optional); the `module` value `system` was written `systemjs`; the TS 6.0 release date was a week early (2026-03-23, not 03-17); "TS 6 surfaces every deprecation as a warning" (`module Foo {}` and `assert { }` are already errors there — `TS1540`, `TS2880`, now in the error table); const-enum wording (with `isolatedModules` or `verbatimModuleSyntax` on, the enum object is emitted).
+- **A CI check that could never fail.** Playbook B and the GitHub Actions template saved compiler output with `2> file`, but `tsc` prints diagnostics to stdout — both files stayed empty and the diff always reported "codes match". Now `> file 2>&1`.
+- **`scripts/audit-ts7-breakers.sh` detection gaps.** It never detected `@vue/language-core`, `vue-tsc` or `@mdx-js/mdx`; it missed option values written in capitals (`"target": "ES5"`), tools listed only in a nested workspace `package.json`, and reported the caller's compiler instead of the scanned project's; it labelled `astro-icon` as the Astro compiler. `detect-ts-version.sh` classified the side-by-side alias pattern as TS 6.
+- **`templates/package.side-by-side.json` was not valid JSON** (npm rejected it because of `//` comment lines); it is now valid, with the notes under a `"//"` key that npm ignores.
+
+### Changed
+
+- **`dependency-upgrade` consistency lines.** TypeScript 7.1 row in `references/compatibility-matrix.md`; "TypeScript 5.5–7.1" in `SKILL.md`.
+- **Version bump 3.13.0 → 3.14.0** — all 122 plugins, both marketplaces, `package.json`, `MARKETPLACE.md`, and regenerated Codex manifests.
+
 ## [3.13.0] - 2026-12-12
 
 ### Changed

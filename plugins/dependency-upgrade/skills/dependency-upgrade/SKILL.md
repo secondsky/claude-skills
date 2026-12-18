@@ -212,7 +212,7 @@ Load only the files needed for the current task (one level deep):
 | `references/interactive-setup.md` | Running the 3-tier Interactive Setup questionnaire across polyglot ecosystems and GitHub/Azure DevOps |
 | `references/socket-cli-guide.md` | Socket CLI (`socket npm`, `socket package score`, `socket scan`, `socket ci`, `socket fix`, `socket optimize`) and pairing with `npq` / OSV-Scanner v2 |
 | `references/staged-upgrades.md` | Upgrade ordering, codemods, `git grep` behavioral audits, monorepo catalogs (pnpm/CPM), parallel worktree upgrades, deterministic worktree rollback |
-| `references/compatibility-matrix.md` | 2026 compatibility matrices: React 19.2, Next.js 16, Tailwind v4, TypeScript 5.5–7.0 (`typescript-migration` handoff), Node 20–24, npm 11.10+/12, pnpm 10.21+/11, Python 3.11–3.15, .NET 8–10 |
+| `references/compatibility-matrix.md` | 2026 compatibility matrices: React 19.2, Next.js 16, Tailwind v4, TypeScript 5.5–7.1 (`typescript-migration` handoff), Node 20–24, npm 11.10+/12, pnpm 10.21+/11, Python 3.11–3.15, .NET 8–10 |
 | `references/testing-strategy.md` | Pre-upgrade baseline failure recording, anti-test-weakening rules, 5-level testing pyramid, bundle/CWV checks, SHA-pinned CI validation |
 | `references/secrets-and-containers.md` | Hardened Dev Containers, 1Password/Infisical secret injection, ephemeral CI runners, Linux credential permissions (`0600`), post-build cache purging |
 
