@@ -6,7 +6,7 @@ license: MIT
 
 # TypeScript Migration
 
-Authoritative migration guide for TypeScript 5.x → 6 → 7.x (native Go port). Sourced from Microsoft's official announcements; the 7.1 facts were verified against the real `typescript@7.1.2` on 2026-12-18.
+Authoritative migration guide for TypeScript 5.x → 6 → 7.x (native Go port). Sourced from Microsoft's official announcements; the 7.1 compiler behavior was verified against the real `typescript@7.1.2` on 2026-12-18. Content-mapper setup and behavior comes from Microsoft's announcement and handbook — no mapper package was installed or run (only the error codes `TS5023`, `TS18075` and `TS2307` were reproduced on 7.1.2, with no mapper installed).
 
 ## Status
 
@@ -96,6 +96,7 @@ Full install options, compatibility matrix, performance tables, and known issues
 - **Default `target` moved from `es2025` to `es2026`.** Pin `target` explicitly if the project must stay on `es2025`.
 - **New modular API:** `typescript/sync`, `/async`, `/fs`, `/ast`, `/ast/is`, `/ast/factory`, `/wasm`. It is NOT the old Compiler API — `import "typescript"` alone now exports only version info.
 - **Content mappers** let plain `tsc` check `.vue` / `.astro` / `.svelte` / `.mdx` and similar files: top-level `contentMappers` in tsconfig + `tsc --runExternalCode` (without the flag mappers are ignored). `include` must cover the mapped files (`src/**/*.ts` will not pick up `.vue`), and relative imports of mapped files need the extension (`./Card.vue`). Every mapper package is pre-1.0; `@vue/content-mapper` is alpha only.
+- **What to expect from a mapper** (Microsoft's handbook; not tested here): mapped files are not emitted as JS (declarations are, under new names such as `App.d.svelte.ts`); a mapper that declares `outputExtensions` makes `--rewriteRelativeImportExtensions` mandatory; a failing mapper leaves its files treated as empty, and TypeScript drops a mapper after five failures; debug with `TS_CONTENT_MAPPER_DEBUG`. Detail: `references/ts7-1-release.md` §8.5.
 - **New option** `--disableDynamicImportExtensionRewriting` (default `false`).
 - **`--target es2026`** is stable, plus new library methods. (`es2026` is not a `module` value — `module: "es2026"` is `TS6046`.)
 - **Import attributes in ambient modules:** `declare module "*" with { type: "css" } { … }`. Needs `module` set explicitly to an ESM value — unset is not enough (`TS2823`).

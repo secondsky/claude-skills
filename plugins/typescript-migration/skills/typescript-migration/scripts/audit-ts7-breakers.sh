@@ -242,7 +242,7 @@ audit_embedded_language_tools() {
       split_hit "$hit"
       [ "$WHERE" = "package.json" ] && WHERE=""
       report_info "$NAME@$VER${WHERE:+ (in $WHERE)}" \
-        "mapper installed — CI must pass --runExternalCode (mappers are ignored without it); packages were pre-1.0 on 2026-12-18"
+        "mapper installed — CI must pass --runExternalCode (mappers are ignored without it); packages were pre-1.0 on 2026-12-18; a mapper that declares outputExtensions makes rewriteRelativeImportExtensions mandatory (references/ts7-1-release.md §8.5)"
       info_found=1
     fi
   done

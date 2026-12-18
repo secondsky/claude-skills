@@ -1,6 +1,6 @@
 # TypeScript 7.1 — New API, Content Mappers, `es2026`
 
-> Sourced from Microsoft's official TypeScript 7.1 release announcement (2026-12-17) and verified against the real `typescript@7.1.2` package on 2026-12-18. Statements that come only from the announcement are marked **[post]**; everything else was exercised on the compiler. For TS 7.0 basics (install, parallelization flags, 7.0 performance) see `ts7-go-rewrite.md`.
+> Sourced from Microsoft's official TypeScript 7.1 release announcement (2026-12-17) and verified against the real `typescript@7.1.2` package on 2026-12-18. Statements that come only from the announcement are marked **[post]**; statements that come from Microsoft's handbook pages on content mappers are marked **[handbook]** (no mapper package was installed or run for this skill); everything else was exercised on the compiler. For TS 7.0 basics (install, parallelization flags, 7.0 performance) see `ts7-go-rewrite.md`.
 
 ## 1. Release Facts
 
@@ -10,6 +10,7 @@
 | Install | `npm install -D typescript` — the standard package is TS 7 |
 | Requirement | Node.js `>=16.20.0` (package `engines`) |
 | Upgrade from 7.0 | **In place** — no TS 6 step, no new deprecations or removals |
+| Microsoft's own wording | "now officially stable and ready for use in all your projects" **[post]**. This reference is more careful about one thing only — content mappers — because their packages are pre-1.0 (§8.3) |
 | Next | TypeScript 7.2, focused on build speed and memory **[post]** |
 
 The `typescript` package `exports` map lists: `.` (version info only), `./sync`, `./sync/transport`, `./async`, `./async/transport`, `./fs`, `./path`, `./proto`, `./wasm`, `./vscode`, `./ast`, `./ast/is`, `./ast/factory`, `./ast/clone`, `./ast/utils`, `./ast/scanner`, `./ast/visitor`, and `./schemas/*`. Only the seven entry points in §7 are described by the announcement — do not recommend the others. There is **no** `typescript/transform`, `typescript/compiler`, or `typescript/language-service` entry point (each fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`).
@@ -326,7 +327,7 @@ The alias pattern makes `typescript` resolve to `@typescript/typescript6`. Under
 
 ## 8. Content Mappers
 
-A **content mapper** is a plugin registered for a file extension. It produces a virtual TypeScript/JavaScript view of a file — think `.vue`, `.astro`, `.svelte`, `.mdx` — with regions mapped back to the original, so errors, spans, and tooling line up. It makes Volar's model a first-class part of the compiler, and lets plain `tsc` check these files from the command line **[post]** (write-up: [typescript-go#4712](https://github.com/microsoft/typescript-go/pull/4712)).
+A **content mapper** is a plugin registered for a file extension. It produces a virtual TypeScript/JavaScript view of a file — think `.vue`, `.astro`, `.svelte`, `.mdx` — with regions mapped back to the original, so errors and spans line up. It makes Volar's model a first-class part of the compiler, and lets plain `tsc` check these files from the command line **[post]** (write-up: [typescript-go#4712](https://github.com/microsoft/typescript-go/pull/4712)). Text edits are more limited than error reporting — see §8.5 **[handbook]**.
 
 ### 8.1 Setup
 
@@ -336,7 +337,7 @@ A **content mapper** is a plugin registered for a file extension. It produces a 
   "compilerOptions": {
     // ...
   },
-  "include": ["src"],   // must cover the mapped extensions; "src/**/*.ts" will not pick up .vue
+  "include": ["src"],   // must cover the mapped extensions; "src/**/*.ts" will not pick up .vue  [handbook]
   "contentMappers": [
     { "package": "@vue/content-mapper", "options": { "target": 3.5 } },
     { "package": "css-modules-content-mapper", "extensions": [".module.css"] }
@@ -344,12 +345,12 @@ A **content mapper** is a plugin registered for a file extension. It produces a 
 }
 ```
 
-- `contentMappers` is a **top-level** tsconfig property. Each entry allows `package` (required), `extensions`, `include`, `outputExtensions`, `options`. Placed under `compilerOptions` it is `TS5023` "Unknown compiler option".
-- `extensions` narrows or replaces the mapper's own defaults (declared as `typescript.contentMapper.extensions` in the mapper's package manifest). `include` narrows which files it handles.
-- Shared configs: put `contentMappers` in the base config that others `extends`.
-- Run with **`tsc --runExternalCode`**. Without it TypeScript ignores content mappers, and imports of the mapped files fail with `TS2307`.
+- `contentMappers` is a **top-level** tsconfig property; placed under `compilerOptions` it is `TS5023` "Unknown compiler option" (verified on 7.1.2). Each entry allows `package` (required), `extensions`, `include`, `outputExtensions`, `options` — shape per `properties.contentMappers` in the `schemas/tsconfig.schema.json` shipped in the `typescript` package.
+- `extensions` narrows or replaces the mapper's own defaults (declared as `typescript.contentMapper.extensions` in the mapper's package manifest). `include` narrows which files it handles (schema and **[handbook]**).
+- Shared configs: put `contentMappers` in the base config that others `extends` **[handbook]**.
+- Run with **`tsc --runExternalCode`**. Without it TypeScript ignores content mappers **[post]** **[handbook]**, and imports of the mapped files fail with `TS2307` (that error was reproduced with no mapper installed).
 - A mapper entry whose package is not installed: `TS18075` "The content mapper package '…' could not be resolved."
-- Relative imports of mapped files must include the extension (`./UserList.vue`).
+- Relative imports of mapped files must include the extension (`./UserList.vue`) **[handbook]**.
 - Editors: the VS Code TypeScript 7 extension runs mappers only in a **trusted** workspace after a content-mapper permission, and can switch them off with the `js/ts.contentMappers.enabled` setting **[post]**.
 
 ### 8.2 Safety rule
@@ -382,6 +383,32 @@ None of these had a 1.0 release when TypeScript 7.1 shipped ("some of these are 
 | TS 7.1, want plain `tsc` | Pilot a content mapper on a branch. Expect API churn and bugs while the packages are pre-1.0; do not present it as production-ready |
 
 The announcement does not say whether `vue-tsc` or the other CLIs are replaced, changed, or deprecated — do not claim either way.
+
+### 8.5 Running content mappers — what to expect **[handbook]**
+
+Everything in this subsection comes from Microsoft's "Implementing content mappers" handbook page. None of it was exercised for this skill — no mapper package was installed or run. Read it before switching a project to plain `tsc` with a mapper.
+
+**Output**
+
+- Mapped virtual files are **not emitted as JavaScript**. With `--declaration`, declaration files are emitted from the transformed content: `App.svelte` → `App.d.svelte.ts` by default, or whatever name the mapper's `outputExtensions` specifies. Supplemental outputs become `App.svelte.0.d.ts`, `App.svelte.1.d.ts`, … and are referenced automatically. Declaration maps are supported.
+- A mapper that declares `outputExtensions` makes **`--rewriteRelativeImportExtensions` mandatory**. That flag is what gives declarations the right name (`Component.gts` → `Component.d.ts`, not `Component.d.gts.ts`) and rewrites emitted relative imports to `.js` (`"./Component.gts"` → `"./Component.js"`). The handbook's example is Ember `.gts` components.
+
+**Caching (`--incremental`, `--build`, `--watch`)**
+
+- Mappers are supported in all three modes. Each project records a transform identity in `.tsbuildinfo`: the mapper's package name and version, the tsconfig entry's `options`, the compiler options named in the mapper's manifest, and — for a `dynamicConfig` mapper — the `configIdentity` it returns on `openProject`. A change re-transforms that mapper's files.
+- Editing a mapper's code locally (one without `dynamicConfig`) does not change its identity: bump its `package.json` version, or use `--force` / `--clean`, when testing with `--incremental` or `--build`.
+- A `dynamicConfig` mapper can register `watchedFiles`; when one changes, TypeScript closes and reopens that project's mapper session.
+
+**When a mapper misbehaves**
+
+- If a mapper crashes or breaks the protocol, TypeScript reports a diagnostic and treats the file as an **empty TypeScript file**. After **five failures in one project** it stops using that mapper and issues a final diagnostic.
+- Command line: set the `TS_CONTENT_MAPPER_DEBUG` environment variable — the JSON-RPC traffic is logged and the mapper's stderr is passed through to tsc's stderr.
+- VS Code: set the TypeScript LSP log level to Trace and read the **"TypeScript 7"** output channel; at lower log levels the mapper's stderr is discarded. The Content Mapper Inspector extension shows the virtual content and span mappings.
+- Editing limits: text edits (rename, code actions, completion, formatting) are written back only through exact, length-preserving verbatim spans. Microsoft calls mappers "a baseline editing experience" — a framework may still ship its own language server.
+
+**For tool authors (JavaScript API)**
+
+- On a content-mapped source file: `file.text` is the transformed text, `file.originalText` the original, and `file.spanMap` maps between them (`file.spanMap.virtualToOriginalPosition(offset)` → `{ position, fidelity }`). Positions through the API are always UTF-16, whatever encoding the mapper uses. Supplemental outputs are listed on `file.supplementalSourceFileNames` and can be fetched with `program.getSourceFile(fileName)`.
 
 ## 9. Experimental WebAssembly (`wasip1`)
 

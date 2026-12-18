@@ -3,7 +3,7 @@
 **Status**: Production Ready
 **Last Updated**: 2026-12-18
 
-Authoritative guide to migrating TypeScript projects across compiler versions (5.x → 6 → 7.x, including the native Go port "tsgo"/"Corsa" and the TypeScript 7.1 release). Based on official Microsoft announcements (TS 6.0 beta blog 2026-02-11; TS 7.0 release blog 2026-07-08; TS 7.1 release blog 2026-12-17); the 7.1 facts were verified against the real `typescript@7.1.2`.
+Authoritative guide to migrating TypeScript projects across compiler versions (5.x → 6 → 7.x, including the native Go port "tsgo"/"Corsa" and the TypeScript 7.1 release). Based on official Microsoft announcements (TS 6.0 beta blog 2026-02-11; TS 7.0 release blog 2026-07-08; TS 7.1 release blog 2026-12-17); the 7.1 compiler behavior was verified against the real `typescript@7.1.2`. Content-mapper setup and behavior comes from Microsoft's announcement and handbook — no mapper package was installed or run (only the `TS5023`, `TS18075` and `TS2307` error codes were reproduced on 7.1.2 without a mapper).
 
 ## What This Skill Does
 
@@ -64,6 +64,7 @@ Provides a comprehensive, source-cited workflow for moving TypeScript projects b
 | Output silently moves from ES2025 to ES2026 on 7.1 | Pin `target` before upgrading | Verified against `typescript@7.1.2` |
 | `TS2823` / `TS18113` with a seemingly default config | Set `module` explicitly — leaving it unset fails import attributes and `import source` | Verified against `typescript@7.1.2` |
 | CI "diff TS 7 vs TS 6 errors" step always passes | `tsc` prints diagnostics to stdout — redirect with `> file 2>&1`, never `2> file` (which saves nothing) | Verified against `typescript@7.1.2` and `6.0.3` |
+| Content-mapper pilot: odd declaration names, a flag now required, or a silent failure | `references/ts7-1-release.md` §8.5 — mapped files are not emitted as JS; `outputExtensions` mappers need `rewriteRelativeImportExtensions`; a failing mapper leaves files treated as empty; `TS_CONTENT_MAPPER_DEBUG` for logs | TypeScript handbook (not run here) |
 | Content mappers ignored, or untrusted code run in CI | `--runExternalCode` requirement + trusted-packages rule; never in CI jobs that build unreviewed pull requests | Microsoft TS 7.1 release blog, TypeScript handbook |
 | Files emit to dist/src/ instead of dist/ | Explicit rootDir detection script | TS 6.0 beta blog (PR #62418) |
 | Hundreds of missing-types errors | types:[] default detection + fix guide | TS 6.0 beta blog (PR #63054) |
