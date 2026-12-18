@@ -6,6 +6,10 @@
 #
 # Requires the side-by-side package.json pattern (see package.side-by-side.json).
 #
+# Do NOT add --runExternalCode to this workflow. It runs on pull requests, and a
+# pull request chooses its own content-mapper packages — the flag would run them
+# in your CI (see references/ts7-1-release.md §8.2).
+#
 # Source: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/
 name: Type-check (TS 7 + TS 6)
 
@@ -28,15 +32,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Delete stale .tsbuildinfo
-        # .tsbuildinfo files are incompatible between the JS and Go compilers.
+      - name: Delete stale .tsbuildinfo (tidy-up; TS 7 ignores and rewrites them anyway)
+        # TS 7 does not reuse .tsbuildinfo files written by TS 6 — it silently ignores and
+        # rewrites them. Deleting first is tidy, not required (verified on 7.1.2).
         run: find . -name '*.tsbuildinfo' -not -path './node_modules/*' -delete
 
+      # tsc prints diagnostics to STDOUT. With "2> file" both files stay empty
+      # and the diff below always passes (verified on 7.1.2 and 6.0.3).
       - name: Type-check with TypeScript 7 (tsc)
-        run: npx tsc --noEmit 2> ts7-errors.txt || true
+        run: npx tsc --noEmit > ts7-errors.txt 2>&1 || true
 
       - name: Type-check with TypeScript 6 (tsc6)
-        run: npx tsc6 --noEmit 2> ts6-errors.txt || true
+        run: npx tsc6 --noEmit > ts6-errors.txt 2>&1 || true
 
       - name: Compare diagnostic codes
         run: |

@@ -78,7 +78,7 @@ These options emit deprecation warnings in 6.0. Setting `"ignoreDeprecations": "
 | `downlevelIteration` (any value, even `false`) | remove entirely | https://github.com/microsoft/TypeScript/pull/63071 |
 | `moduleResolution: node` / `node10` | `nodenext` or `bundler` | https://github.com/microsoft/TypeScript/pull/62338 |
 | `moduleResolution: classic` | `nodenext` or `bundler` | https://github.com/microsoft/TypeScript/pull/62669 |
-| `module: amd` / `umd` / `systemjs` / `none` | `esnext`, `preserve`, `commonjs`, or `nodenext` (also drops `amd-module` directive support) | https://github.com/microsoft/TypeScript/pull/62669 |
+| `module: amd` / `umd` / `system` (written "systemjs" in the 6.0 post) / `none` | `esnext`, `preserve`, `commonjs`, or `nodenext` (also drops `amd-module` directive support) | https://github.com/microsoft/TypeScript/pull/62669 |
 | `baseUrl` | inline into `paths` entries relative to project root | https://github.com/microsoft/TypeScript/pull/62509 |
 | `esModuleInterop: false` | remove (always true) | https://github.com/microsoft/TypeScript/pull/62567 |
 | `allowSyntheticDefaultImports: false` | remove (always true) | https://github.com/microsoft/TypeScript/pull/62567 |

@@ -1,22 +1,18 @@
-// package.json — TypeScript 7 + TypeScript 6 side-by-side (official Microsoft pattern)
-//
-// Use this when your tooling depends on the TS Compiler API (typescript-eslint,
-// ts-morph, etc.) — TS 7.0 does not ship a programmatic API; TS 7.1 will.
-//
-// Effect:
-//   - `npx tsc` runs TypeScript 7 (native Go port).
-//   - `import "typescript"` gets TypeScript 6's API (for tooling).
-//   - `npx tsc6` runs TypeScript 6 directly if needed.
-//
-// Remove this workaround once TS 7.1 ships and your tooling supports the new API.
-//
-// Source: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/
 {
+  "//": [
+    "TypeScript 7 + TypeScript 6 side-by-side — the official Microsoft pattern.",
+    "Lines under \"//\" are notes only; npm ignores them. Copy the devDependencies block into your own package.json.",
+    "Use when tooling still depends on the OLD TypeScript Compiler API (typescript-eslint, ts-morph, ...).",
+    "TS 7.0 shipped no API; TS 7.1 ships a NEW, different one (typescript/sync, ...) that each tool has to be ported to.",
+    "Effect: `npx tsc` runs TypeScript 7 (native Go port); `import \"typescript\"` gets TypeScript 6's old API; `npx tsc6` runs TypeScript 6 directly.",
+    "Under this pattern `import \"typescript/sync\"` does NOT resolve: 7.1-API code must import \"@typescript/native/sync\".",
+    "Keep the alias name exactly `@typescript/native`. With npm the `tsc` command goes to whichever package name sorts first alphabetically (npm 11.19, eight names tested): this name sorts ahead of `@typescript/old`, most other names sort after it and get TypeScript 6. Installing both packages without aliases has the same result. bun and pnpm are not affected.",
+    "After installing run: npx tsc --version   (must print \"Version 7.x\")",
+    "Remove this workaround only after each API-dependent tool's own release notes say it supports the 7.1 API — not merely because 7.1 shipped.",
+    "Sources: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/ and https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/"
+  ],
   "devDependencies": {
-    // TypeScript 7 — the native Go port. Alias so `npx tsc` finds it.
-    "@typescript/native": "npm:typescript@^7.0.2",
-
-    // TypeScript 6 — exposes the classic Compiler API for tools that import "typescript".
+    "@typescript/native": "npm:typescript@^7.1.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

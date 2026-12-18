@@ -82,6 +82,7 @@ Key breaking changes:
 | 5.9       | ES2024+       | Stricter `ArrayBuffer`/`TypedArray` DOM lib types, deferred module evaluation |
 | 6.0       | ES2025+       | Last JS-based release; surfaces deprecations before TS 7 |
 | 7.0       | ES2025+       | Native Go port (`tsgo`); removes TS 6 deprecations |
+| 7.1       | ES2026+       | New modular API and content mappers; default target is now `es2026`; in-place upgrade from 7.0 |
 
 ### TypeScript Upgrade & Major Migrations
 
